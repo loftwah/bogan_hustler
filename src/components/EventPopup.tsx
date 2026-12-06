@@ -33,6 +33,8 @@ interface EventChoice {
 const EventPopup = () => {
   const dispatch = useDispatch();
   const event = useSelector((state: RootState) => state.events.activeEvent);
+  const location = useSelector((state: RootState) => state.player.location);
+  const [fightNotice, setFightNotice] = useState('');
   const [showMinigame, setShowMinigame] = useState(false);
   const [opponentType, setOpponentType] = useState<'police' | 'gang' | 'bikie' | 'dealer'>('police');
   const isDebugMode = window.location.search.includes('debug=true');
@@ -119,6 +121,7 @@ const EventPopup = () => {
   };
 
   const handleChoice = (choice: EventChoice) => {
+    setFightNotice('');
     const outcome = choice.outcome;
     
     if (isDebugMode) {
@@ -134,6 +137,12 @@ const EventPopup = () => {
 
     // Always trigger minigame immediately when fight button is clicked
     if ('triggerMinigame' in outcome && outcome.triggerMinigame) {
+      const requirement = outcome.requireLocation;
+      if (requirement?.blacklist.includes(location)) {
+        setFightNotice(requirement.failureMessage);
+        return;
+      }
+
       if (isDebugMode) {
         console.log("🔥 FIGHT BUTTON CLICKED - SHOULD TRIGGER MINIGAME 🔥");
         console.log("Attempting to trigger minigame:", outcome.opponentType || 'police');
@@ -266,13 +275,11 @@ const EventPopup = () => {
 
   return (
     <>
-      {/* Always render but show/hide based on state */}
-      <div className={`fixed inset-0 bg-black/70 flex items-center justify-center z-[999] ${showMinigame ? 'block' : 'hidden'}`}>
-        <CombatMinigame 
-          onComplete={handleMinigameComplete} 
-          opponentType={opponentType}
-        />
-      </div>
+      {showMinigame && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[999]">
+          <CombatMinigame onComplete={handleMinigameComplete} opponentType={opponentType} />
+        </div>
+      )}
       
       {/* Regular event popup */}
       <div className={`fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-2 sm:p-4 z-[100] overflow-y-auto ${showMinigame ? 'hidden' : 'block'}`}>
@@ -284,6 +291,7 @@ const EventPopup = () => {
               Warning
             </h3>
             <p className="mt-2 text-sm sm:text-base">{event.description}</p>
+            {fightNotice && <p className="mt-2 text-sm font-semibold" role="alert">{fightNotice}</p>}
           </div>
 
           {/* Choices */}

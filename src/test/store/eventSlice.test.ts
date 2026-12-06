@@ -42,6 +42,19 @@ describe('Event Slice', () => {
       });
     });
 
+    it.each([
+      { eventId: 'police_raid', action: '👊 Fight', opponentType: 'police' },
+      { eventId: 'gang_encounter', action: '👊 Stand and Fight', opponentType: 'gang' },
+    ])('enters the matching opponent from $eventId', ({ eventId, action, opponentType }) => {
+      const event = enhancedEvents.find(candidate => candidate.id === eventId);
+      const choice = event?.choices.find(candidate => candidate.text === action);
+      expect(choice?.outcome).toMatchObject({
+        triggerMinigame: true,
+        opponentType,
+        requireLocation: { blacklist: expect.arrayContaining(['Sydney CBD']) },
+      });
+    });
+
     it('should trigger event with correct location substitution', () => {
       const event = {
         id: 'test_event',
