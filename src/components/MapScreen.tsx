@@ -3,6 +3,7 @@ import { travel } from "../store/playerSlice";
 import { updatePricesWithLocation } from "../store/marketSlice";
 import { triggerRandomEvent } from "../store/eventSlice";
 import { RootState, AppDispatch } from "../store/store";
+import ClubScoreboard from "./ClubScoreboard";
 
 // Group locations by region for better organization
 export const locationsByRegion = {
@@ -164,6 +165,8 @@ const MapScreen = () => {
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-2xl font-bold">{adultMode ? "Straya Drug Map" : "Straya Market Map"}</h2>
       </div>
+
+      {currentLocation === "Wollongong" && <ClubScoreboard />}
 
       <div className="grid gap-6">
         {Object.entries(locationsByRegion).map(([region, locations]) => (
