@@ -266,8 +266,9 @@ export const CombatMinigame = ({ onComplete, opponentType }: Props) => {
         setGameMessage('You were stunned by the counter-attack!');
       }
       
-      // Reduce opponent damage and increase defense effect
-      const counterDamage = config.damage * (playerStatusEffects.some(e => e.effect === 'defense') ? 0.4 : 0.8); // More effective defense
+      const isDefending = moveType === 'defensive' ||
+        playerStatusEffects.some(effect => effect.effect === 'defense');
+      const counterDamage = config.damage * (isDefending ? 0.4 : 0.8);
       setPlayerHealth(prev => Math.max(0, prev - counterDamage));
     }
   };

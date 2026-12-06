@@ -59,6 +59,11 @@ describe('CombatMinigame', () => {
       });
       
       expect(screen.getByText('Defensive stance activated!')).toBeInTheDocument();
+      expect(screen.getByTestId('player-health')).toHaveTextContent('92%');
+      expect(screen.getByTestId('player-energy')).toHaveTextContent('75%');
+
+      fireEvent.click(screen.getByRole('button', { name: /Quick Strike/i }));
+      expect(screen.getByTestId('player-health')).toHaveTextContent('84%');
     });
 
     it('handles energy regeneration', async () => {
