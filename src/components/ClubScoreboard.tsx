@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RaffleAppeal from './RaffleAppeal';
 
 const saveKey = 'boganHustler.clubScoreboard';
 
@@ -43,7 +44,10 @@ export default function ClubScoreboard() {
     <section className="rounded-xl border border-white/25 bg-[#171717] p-4 text-white" aria-labelledby="club-scoreboard">
       <h3 id="club-scoreboard" className="mb-2 text-xl font-bold">The club raffle</h3>
       {turn ? (
-        <p role="status" className="border-l-4 border-[#ff7859] pl-3">{turns[turn].result}</p>
+        <>
+          <p role="status" className="border-l-4 border-[#ff7859] pl-3">{turns[turn].result}</p>
+          <RaffleAppeal />
+        </>
       ) : (
         <>
           <p className="mb-3">Two tickets claim the same prize. The printer has one roll left.</p>
