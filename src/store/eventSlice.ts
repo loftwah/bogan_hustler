@@ -95,6 +95,23 @@ interface StandardOutcome {
   };
 }
 
+const standardFight: EventChoiceOutcome = {
+  triggerMinigame: true,
+  opponentType: 'police',
+  requireLocation: {
+    blacklist: ["Kings Cross", "Sydney CBD"],
+    failureMessage: "Can't fight here - too many witnesses!"
+  },
+  combatModifiers: {
+    playerDamageMultiplier: 1.0,
+    opponentHealthMultiplier: 1.0,
+    specialEffects: {
+      bleed: 0.1,
+      stun: 0.05
+    }
+  }
+};
+
 // Update the standardOutcomes object
 const standardOutcomes: Record<string, StandardOutcome> = {
   bribe: {
@@ -114,22 +131,7 @@ const standardOutcomes: Record<string, StandardOutcome> = {
   },
   fight: {
     text: "👊 Fight",
-    outcome: {
-      triggerMinigame: true as const,
-      opponentType: 'police' as const,
-      requireLocation: {
-        blacklist: ["Kings Cross", "Sydney CBD"],
-        failureMessage: "Can't fight here - too many witnesses!"
-      },
-      combatModifiers: {
-        playerDamageMultiplier: 1.0,
-        opponentHealthMultiplier: 1.0,
-        specialEffects: {
-          bleed: 0.1,
-          stun: 0.05
-        }
-      }
-    }
+    outcome: standardFight
   },
   runaway: {
     text: "🏃 Run Away",
@@ -205,7 +207,7 @@ export const enhancedEvents: EnhancedEvent[] = [
       },
       {
         text: "👊 Fight",
-        outcome: standardOutcomes.fight
+        outcome: standardFight
       },
       {
         text: "🏃 Run Away",
@@ -230,7 +232,7 @@ export const enhancedEvents: EnhancedEvent[] = [
       },
       {
         text: "👊 Stand and Fight",
-        outcome: standardOutcomes.fight
+        outcome: { ...standardFight, opponentType: 'gang' }
       },
       {
         text: "🏃 Run Away",
