@@ -19,6 +19,12 @@ describe('AudioPlayer', () => {
     _currentTime?: number; // Add this internal property for tracking currentTime
   };
 
+  function listener(event: string) {
+    const call = mockAudio.addEventListener.mock.calls.find(([name]) => name === event);
+    if (!call) throw new Error(`Missing audio listener for ${event}`);
+    return call[1];
+  }
+
   beforeEach(() => {
     // Reset mocks and DOM
     vi.clearAllMocks();
@@ -43,7 +49,7 @@ describe('AudioPlayer', () => {
       configurable: true
     });
     
-    vi.spyOn(window, 'Audio').mockImplementation(() => mockAudio as any);
+    vi.spyOn(window, 'Audio').mockImplementation(function () { return mockAudio as any; });
     
     // Mock localStorage
     Storage.prototype.getItem = vi.fn();
@@ -126,9 +132,7 @@ describe('AudioPlayer', () => {
       render(<AudioPlayer />);
       
       // Simulate timeupdate event
-      const timeUpdateHandler = mockAudio.addEventListener.mock.calls.find(
-        call => call[0] === 'timeupdate'
-      )[1];
+      const timeUpdateHandler = listener('timeupdate');
       
       act(() => {
         mockAudio.currentTime = 65; // 1:05
@@ -142,9 +146,7 @@ describe('AudioPlayer', () => {
     it('updates progress bar width based on current time', () => {
       render(<AudioPlayer />);
       
-      const timeUpdateHandler = mockAudio.addEventListener.mock.calls.find(
-        call => call[0] === 'timeupdate'
-      )[1];
+      const timeUpdateHandler = listener('timeupdate');
       
       act(() => {
         mockAudio.currentTime = 90; // Half way through
@@ -159,9 +161,7 @@ describe('AudioPlayer', () => {
     it('handles audio metadata loading', () => {
       render(<AudioPlayer />);
       
-      const metadataHandler = mockAudio.addEventListener.mock.calls.find(
-        call => call[0] === 'loadedmetadata'
-      )[1];
+      const metadataHandler = listener('loadedmetadata');
       
       act(() => {
         mockAudio.duration = 240; // 4 minutes
@@ -243,9 +243,7 @@ describe('AudioPlayer', () => {
       render(<AudioPlayer />);
       
       // Get the track end handler
-      const endHandler = mockAudio.addEventListener.mock.calls.find(
-        call => call[0] === 'ended'
-      )[1];
+      const endHandler = listener('ended');
       
       // Test normal mode (should move to next track)
       act(() => {
@@ -282,9 +280,7 @@ describe('AudioPlayer', () => {
       // Set some time and check if progress bar updates
       act(() => {
         // Simulate timeupdate event
-        const timeUpdateHandler = mockAudio.addEventListener.mock.calls.find(
-          call => call[0] === 'timeupdate'
-        )[1];
+        const timeUpdateHandler = listener('timeupdate');
         
         mockAudio.currentTime = 90; // Half way through
         timeUpdateHandler();

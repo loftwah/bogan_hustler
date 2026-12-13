@@ -22,13 +22,13 @@ class MockAudio {
 }
 
 // Replace global Audio with mock
-global.Audio = MockAudio as any;
+globalThis.Audio = MockAudio as any;
 
 // Mock DOM API
 beforeEach(() => {
   // Create mock document if it doesn't exist
   if (typeof document === 'undefined') {
-    global.document = {
+    globalThis.document = {
       documentElement: {
         setAttribute: vi.fn(),
         removeAttribute: vi.fn(),
@@ -88,14 +88,14 @@ describe('EventPopup Audio', () => {
   it('should attempt to play siren for police events after user interaction', () => {
     document.documentElement.setAttribute('data-user-interacted', 'true');
     const store = createTestStore('police_raid');
-    const audioSpy = vi.spyOn(global, 'Audio');
+    const audioSpy = vi.spyOn(globalThis, 'Audio');
     const playMock = vi.fn().mockImplementation(() => Promise.resolve());
 
     // Mock Audio constructor to return an object with play method
-    audioSpy.mockImplementation(() => ({
+    audioSpy.mockImplementation(function () { return {
       play: playMock,
       volume: 1
-    } as any));
+    } as any; });
 
     render(
       <Provider store={store}>
@@ -112,7 +112,7 @@ describe('EventPopup Audio', () => {
     const store = createTestStore('police_raid');
     let audioInstance: any;
     
-    const audioSpy = vi.spyOn(global, 'Audio').mockImplementation(() => {
+    const audioSpy = vi.spyOn(globalThis, 'Audio').mockImplementation(function () {
       audioInstance = {
         volume: 1,
         play: () => Promise.resolve()
@@ -132,7 +132,7 @@ describe('EventPopup Audio', () => {
 
   it('should not play audio for non-police events', () => {
     const store = createTestStore('market_event');
-    const audioSpy = vi.spyOn(global, 'Audio');
+    const audioSpy = vi.spyOn(globalThis, 'Audio');
 
     render(
       <Provider store={store}>
@@ -157,7 +157,7 @@ describe('Audio Error Handling', () => {
     };
     
     // Mock the Audio constructor to return our mock instance
-    vi.spyOn(global, 'Audio').mockImplementation(() => mockAudio as any);
+    vi.spyOn(globalThis, 'Audio').mockImplementation(function () { return mockAudio as any; });
     
     const audio = new Audio();
     
