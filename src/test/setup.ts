@@ -7,7 +7,7 @@ import * as matchers from '@testing-library/jest-dom/matchers'
 expect.extend(matchers)
 
 // Mock DOM APIs
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
@@ -30,7 +30,7 @@ Object.defineProperty(window, 'matchMedia', {
 
 // Mock document if needed
 if (typeof document === 'undefined') {
-  global.document = {
+  globalThis.document = {
     documentElement: {
       setAttribute: vi.fn(),
       removeAttribute: vi.fn(),
