@@ -6,6 +6,7 @@
   "homepage": "https://boganhustler.deanlofts.xyz",
   "scripts": {
     "dev": "vite",
+    "balance": "bun scripts/balance.ts",
     "build": "GITHUB_PAGES=true tsc -b && vite build",
     "build:custom": "tsc -b && vite build",
     "lint": "eslint . --max-warnings 0",

@@ -28,6 +28,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { MetaTags } from './components/MetaTags'
 import { AudioPlayer } from './components/AudioPlayer'
 // Import the DebugPanel component
+import { RunReceipt } from './components/RunReceipt'
 import DebugPanel from './components/DebugPanel';
 
 type Screen = "map" | "market" | "loan" | "upgrades";
@@ -84,11 +85,9 @@ function App() {
   if (currentDay > maxDays) {
     return (
       <div className="min-h-screen bg-background p-4 flex flex-col items-center justify-center">
-        <h1 className="text-4xl font-bold text-primary mb-4">Game Over, Mate!</h1>
-        <p>{tier.name} · {reputation} Cred · {heat} Heat</p>
-        <p>Debt ${debt.toFixed(2)} · Cash less debt ${(cash-debt).toFixed(2)}</p>
+        <h1 className="text-2xl sm:text-4xl font-bold text-primary mb-4">Game Over, Mate!</h1>
+        <RunReceipt />
         {saveFailed&&<p>Storage unavailable. Try again before leaving.</p>}
-        <p className="text-xl mb-4">Final Cash: ${cash}</p>
         <button 
           onClick={() => {
             try {if(!isDebugMode)localStorage.removeItem(key);window.location.reload()}catch{setSaveFailed(true)}
@@ -191,6 +190,7 @@ function App() {
           <div className="sticky top-0 z-20 rounded-t-xl px-4 py-2 bg-amber-950 border-b border-amber-400/40" aria-live="polite">
           <div className="text-xs uppercase font-bold text-amber-300">Dealer tier {tier.index+1} · {tier.next?tier.points+' / '+tier.next+' points':'Top tier'}</div>
           <h2 className="text-lg font-bold">{tier.name}</h2>
+          {currentDay > 10 && (debt > 0 || (heat ?? 0) > 45) && <p className="text-sm">An unpaid loan or Heat above 45 slows your climb. Repay the loan or travel light.</p>}
           </div>
           <section className="mb-4 p-4 rounded-b-xl bg-stone-950">
           <p className="text-sm">Days, gear, Cred and spare cash build your rank.</p>

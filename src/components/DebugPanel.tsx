@@ -1,3 +1,4 @@
+import { RunTools } from './RunTools'
 import {debugTier} from '../store/playerSlice'
 import {tiers} from '../store/progression'
 import { useState } from 'react';
@@ -35,6 +36,7 @@ const DebugPanel = () => {
           </button>
         </div>
 
+        <RunTools close={()=>setIsOpen(false)}/>
         {/* Event Info */}
         <div className="mb-4">
           <h4 className="font-bold mb-2">Active Event</h4>

@@ -8,7 +8,7 @@ export const tiers = [
   'Statewide Pest',
   'Bogan Baron',
 ]
-export const thresholds = [0, 5, 12, 21, 32, 46]
+export const thresholds = [0, 5, 13, 23, 35, 50]
 
 export function rank(player: PlayerState) {
   const gear =
@@ -19,12 +19,19 @@ export function rank(player: PlayerState) {
     10,
     Math.max(0, Math.floor((player.cash - player.debt - 1000) / 500))
   )
-  const points = Math.floor(
-    player.currentDay -
-      1 +
-      gear * 2 +
-      Math.max(0, player.reputation) / 3 +
-      wealth
+  const points = Math.max(
+    0,
+    Math.floor(
+      player.currentDay -
+        1 +
+        gear * 1.5 +
+        Math.max(0, player.reputation) / 3 +
+        wealth -
+        Math.min(
+          Math.max(0, player.currentDay - 10),
+          player.debt / 750 + Math.max(0, (player.heat ?? 0) - 45) / 7
+        )
+    )
   )
   const index =
     player.testTier ?? thresholds.filter(n => points >= n).length - 1

@@ -57,6 +57,9 @@ const playerSlice = createSlice({
   name: "player",
   initialState,
   reducers: {
+    debugRun: (state,action:PayloadAction<Pick<PlayerState,'cash'|'currentDay'|'reputation'|'heat'|'location'>>)=>{
+      Object.assign(state, action.payload)
+    },
     debugTier: (state,action:PayloadAction<number|undefined>)=>{
       state.testTier=action.payload
     },
@@ -129,7 +132,7 @@ const playerSlice = createSlice({
       if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(price) || quantity <= 0 || price <= 0) return;
       const intQuantity = quantity;
       const totalEarned = quantity * price;
-      if (!Number.isSafeInteger(state.cash + totalEarned)) return;
+      if (!Number.isSafeInteger(Math.round(state.cash * 100) + totalEarned * 100)) return;
       
       const existingItem = state.inventory.find((item: InventoryItem) => item.name === drug);
       if (!existingItem || existingItem.quantity < intQuantity) {
@@ -154,8 +157,8 @@ const playerSlice = createSlice({
       if (!Number.isFinite(action.payload) || action.payload <= 0) return;
       const payment = Math.min(action.payload, state.debt);
       if (state.cash >= payment) {
-        state.cash -= payment;
-        state.debt -= payment;
+        state.cash = Math.round((state.cash - payment) * 100) / 100;
+        state.debt = Math.round((state.debt - payment) * 100) / 100;
       }
     },
     upgradeInventory: (state) => {
@@ -203,7 +206,7 @@ const playerSlice = createSlice({
 });
 
 export const {
-  travel, purchase, debugTier,
+  travel, purchase, debugTier, debugRun,
   buyDrug,
   sellDrug,
   takeLoan,

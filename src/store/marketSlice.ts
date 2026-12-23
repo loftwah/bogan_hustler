@@ -432,6 +432,10 @@ export const marketSlice = createSlice({
         }
       }
     },
+    debugQuotes: (state, action: PayloadAction<{ location:string; quotes:Record<string,DrugMarket>; tipResult:MarketState['tipResult'] }>) => {
+      state.prices[action.payload.location] = action.payload.quotes
+      state.tipResult = action.payload.tipResult
+    },
     adjustMarket: (state, action: PayloadAction<{ location: string; item: string; quantity: number; isBuy: boolean }>) => {
       const { location, item, quantity, isBuy } = action.payload;
       const market = state.prices[location][item];
@@ -543,67 +547,43 @@ interface UpdatePricesParams {
 }
 
 // Remove the duplicate updatePrices export from the slice actions
-export const { adjustMarket, triggerMarketEvent } = marketSlice.actions;
+export const { debugQuotes, adjustMarket, triggerMarketEvent } = marketSlice.actions;
 
 // Rename the async thunk version to be more specific
 export const updatePricesWithLocation = createAsyncThunk(
   'market/updatePricesWithLocation',
-  async ({ reputation, location, adultMode, prevLocation, marketIntel }: UpdatePricesParams) => {
-    const distance = calculateDistance(prevLocation, location);
-    const timeOfDay = new Date().getHours();
-    const isNighttime = timeOfDay >= 20 || timeOfDay <= 4;
-    const locationType = getLocationType(location);
-    
-    // Get the item data first to ensure it exists
-    const items = getItemData(adultMode);
-    
-    const tipResult = nextStop(marketIntel, Math.random());
-    const quotes = Object.entries(items).reduce((acc, [drug, data]) => {
-      // Base price from itemData
-      const basePrice = data.basePrice;
-      
-      // Start with base variation
-      let multiplier = 1.0;
-      
-      // Location type modifier
-      if (locationType === 'hardcoreArea') {
-        multiplier += 0.2; // 20% increase in hardcore areas
-      }
-      
-      // Distance affects prices
-      multiplier += (distance || 0) * 0.001; // 0.1% per km
-      
-      // Time-based effects
-      if (isNighttime) {
-        multiplier += 0.2; // 20% increase at night
-      }
-      
-      // Reputation effect (discount)
-      const reputationDiscount = (reputation / 100) * 0.3;
-      multiplier -= reputationDiscount;
-      
-      // Market intel effect
-      const intelEffect = (marketIntel / 100) * 0.2;
-      multiplier *= (1 - intelEffect);
-      
-      // Ensure minimum multiplier
-      multiplier = Math.max(0.5, multiplier);
-      
-      // Calculate final price
-      if (tipResult === "festival") multiplier *= 1.25;
-      const finalPrice = Math.max(1, Math.round(basePrice * multiplier));
-      
-      acc[drug] = {
-        price: finalPrice,
-        supply: 50 + Math.floor(Math.random() * 50),
-        demand: 50 + Math.floor(Math.random() * 50)
-      };
-      
-      return acc;
-    }, {} as Record<string, DrugMarket>);
-    return { quotes, tipResult };
-  }
+  async (params: UpdatePricesParams) => arrivalQuotes(params)
 );
+
+// The game and headless runs use the same quote generation. Passing a clock
+// and random stream keeps a replay independent of time zones and other games.
+export function arrivalQuotes(
+  { reputation, location, adultMode, prevLocation, marketIntel }: UpdatePricesParams,
+  random = Math.random,
+  hour = new Date().getHours(),
+  forcedTip?: 'festival' | 'quiet'
+) {
+  const km = calculateDistance(prevLocation, location)
+  const area = getLocationType(location)
+  const night = hour >= 20 || hour <= 4
+  const tipResult = forcedTip ?? nextStop(marketIntel, random())
+  const travelPremium = Math.min(0.46, km * 0.001)
+  const local = (area === 'hardcoreArea' ? 0.2 : 0) + (night ? 0.1 : 0)
+  const regular = Math.max(0.5, (1 + local + travelPremium - reputation * 0.003) * (1 - marketIntel * 0.002))
+  const multiplier = regular * (tipResult === 'festival' ? 1.25 : 1)
+  const quotes: Record<string, DrugMarket> = {}
+  for (const [key, item] of Object.entries(getItemData(adultMode))) {
+    const supply = 50 + Math.floor(random() * 50)
+    const demand = 50 + Math.floor(random() * 50)
+    const spread = (demand - supply) * 0.004 * item.volatility
+    quotes[key] = {
+      price: Math.max(1, Math.round(item.basePrice * multiplier * (1 + spread))),
+      supply,
+      demand
+    }
+  }
+  return { quotes, tipResult, inputs: { km, area, night, travelPremium, reputation, marketIntel, multiplier } }
+}
 
 // Add proper implementation of calculateDistance
 const calculateDistance = (loc1: string, loc2: string): number => {

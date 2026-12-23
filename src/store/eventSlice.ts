@@ -218,7 +218,7 @@ export const enhancedEvents: EnhancedEvent[] = [
       },
       {
         text: "🏃 Run Away",
-        outcome: standardOutcomes.runaway
+        outcome: { ...standardOutcomes.runaway, successChance: 0.7 }
       }
     ],
     conditions: {
@@ -243,7 +243,7 @@ export const enhancedEvents: EnhancedEvent[] = [
       },
       {
         text: "🏃 Run Away",
-        outcome: standardOutcomes.runaway
+        outcome: { ...standardOutcomes.runaway, successChance: 0.7 }
       }
     ],
     conditions: {

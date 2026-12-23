@@ -135,7 +135,7 @@ const LoanScreen = () => {
             <FontAwesomeIcon icon={faExclamationTriangle} className="text-xl text-yellow-400" />
             <div className="space-y-1">
               <p className="text-sm font-medium text-yellow-400">Warning: Unpaid debt accrues 5% interest daily!</p>
-              <p className="text-xs text-yellow-400/80">The loan shark might take inventory as payment if you can't keep up.</p>
+              <p className="text-xs text-yellow-400/80">After day 10, outstanding debt also costs tier points.</p>
             </div>
           </div>
         </div>
