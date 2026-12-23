@@ -15,8 +15,15 @@ const money = (amount: number) =>
 const MarketScreen = () => {
   const dispatch = useDispatch()
   const store = useStore<RootState>()
-  const { cash, inventory, inventorySpace, marketIntel, location, adultMode } =
-    useSelector((s: RootState) => s.player)
+  const {
+    currentDay,
+    cash,
+    inventory,
+    inventorySpace,
+    marketIntel,
+    location,
+    adultMode,
+  } = useSelector((s: RootState) => s.player)
   const { prices, tipResult } = useSelector((s: RootState) => s.market)
   const [heldOnly, setHeldOnly] = useState(false)
   const [receipt, setReceipt] = useState('')
@@ -68,6 +75,12 @@ const MarketScreen = () => {
               goes ahead, prices rise 25% on arrival.
             </p>
           </div>
+        ) : currentDay === 1 && !marketIntel ? (
+          <p className="text-sm text-teal-100">
+            {inventory.length
+              ? 'Pick a stop on the map. Each trip takes a day.'
+              : 'Buy here. Travel by map. Sell for more.'}
+          </p>
         ) : (
           <p className="text-sm text-text/80">
             Upgrade Intel for{' '}

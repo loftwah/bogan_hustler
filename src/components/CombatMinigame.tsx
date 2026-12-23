@@ -191,19 +191,12 @@ export const CombatMinigame = ({ onComplete, opponentType }: Props) => {
 
   // Check win/loss conditions
   useEffect(() => {
-    if (playerHealth <= 0) {
-      setGameState('defeat');
-      // Delay calling onComplete, so the defeat message remains visible for 3 seconds
-      setTimeout(() => {
-        onComplete(false);
-      }, 3000);
-    } else if (opponentHealth <= 0) {
-      setGameState('victory');
-      // Delay calling onComplete, so the victory message remains visible for 4 seconds
-      setTimeout(() => {
-        onComplete(true);
-      }, 4000);
-    }
+    if (playerHealth > 0 && opponentHealth > 0) return;
+    const won = playerHealth > 0;
+    setGameState(won ? 'victory' : 'defeat');
+    // Continue and Close unmount this result. Never dismiss the next encounter.
+    const timer = setTimeout(() => onComplete(won), won ? 4000 : 3000);
+    return () => clearTimeout(timer);
   }, [playerHealth, opponentHealth, onComplete]);
 
   const executeMove = (moveType: string) => {

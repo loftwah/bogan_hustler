@@ -23,7 +23,10 @@ export function createGameStore() {
     reducer: { player, market, events },
     preloadedState,
   })
-  return Object.assign(game, { unreadable })
+  return Object.assign(game, {
+    unreadable,
+    freshRun: !preloadedState && !unreadable,
+  })
 }
 export const store = createGameStore()
 export type AppDispatch = typeof store.dispatch

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import marketReducer, { 
   updatePricesWithLocation,
   triggerMarketEvent,
@@ -38,6 +38,10 @@ function createTestStore(location: string) {
 }
 
 describe('Market Slice', () => {
+  // Compare location, hour and Cred against the same supply and demand.
+  beforeEach(() => { vi.spyOn(Math,'random').mockReturnValue(0.5) })
+  afterEach(() => { vi.restoreAllMocks() })
+
   // Test location type classification
   describe('Location Type Classification', () => {
     it('should classify hardcore areas correctly', async () => {

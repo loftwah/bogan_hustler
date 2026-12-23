@@ -87,7 +87,7 @@ describe('CombatMinigame', () => {
 
     it('handles victory condition', async () => {
       const onComplete = vi.fn();
-      render(<CombatMinigame onComplete={onComplete} opponentType="dealer" />);
+      const result = render(<CombatMinigame onComplete={onComplete} opponentType="dealer" />);
       
       // Mock Math.random to ensure consistent damage and no stun effects
       const mockRandom = vi.fn().mockReturnValue(0.5);
@@ -129,11 +129,12 @@ describe('CombatMinigame', () => {
       // Check that onComplete was called with true
       expect(onComplete).toHaveBeenCalledWith(true);
       
-      // Alternatively, wait for the timeout to complete
-      // await act(async () => {
-      //   await vi.advanceTimersByTime(4000);
-      // });
-      // expect(onComplete).toHaveBeenCalledWith(true);
+      result.unmount();
+      await act(async () => {
+        await vi.advanceTimersByTime(4250);
+      });
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      vi.restoreAllMocks();
     });
   });
 

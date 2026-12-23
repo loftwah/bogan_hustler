@@ -89,6 +89,8 @@ npm run dev
 
 ## 🧪 Testing
 
+[Play through the browser controls](docs/play.md) or [compare seeded trading strategies](docs/balance.md).
+
 ```bash
 # Run tests
 bun run test

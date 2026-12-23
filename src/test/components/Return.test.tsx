@@ -19,12 +19,21 @@ it('checks a day change across a fresh store and mount', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.95)
   try {
     const game = mount()
+    expect(screen.getByRole('button', { name: 'Market' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }))
     fireEvent.click(screen.getByRole('button', { name: 'Redfern' }))
     const saved = localStorage.getItem('boganHustler')
     expect(saved).toContain('"currentDay":2')
     game.unmount()
     mount()
-    expect(screen.getByText("Redfern", {selector: "h1"})).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    expect(screen.getByText('Redfern', { selector: 'h1' })).toBeInTheDocument()
     expect(localStorage.getItem('boganHustler')).toContain('"currentDay":2')
   } finally {
     random.mockRestore()

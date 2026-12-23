@@ -29,11 +29,13 @@ import DebugPanel from './components/DebugPanel'
 type Screen = 'map' | 'market' | 'loan' | 'upgrades'
 
 function App() {
-  const [currentScreen, setCurrentScreen] = useState<Screen>('map')
   const [bag, setBag] = useState(false)
   const player = useSelector((s: RootState) => s.player)
   const { currentDay, maxDays } = player
   const game = useStore<RootState>()
+  const [currentScreen, setCurrentScreen] = useState<Screen>(
+    'freshRun' in game && game.freshRun === true ? 'market' : 'map'
+  )
   const [unreadable, setUnreadable] = useState(
     'unreadable' in game && game.unreadable === true
   )
