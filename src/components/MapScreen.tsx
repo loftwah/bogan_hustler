@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import { travel } from "../store/playerSlice";
 import { updatePricesWithLocation } from "../store/marketSlice";
-import { triggerRandomEvent } from "../store/eventSlice";
+import { triggerRandomEventAsync } from "../store/eventSlice";
 import { RootState, AppDispatch } from "../store/store";
 import ClubScoreboard from "./ClubScoreboard";
 
@@ -112,12 +112,7 @@ export const locationsByRegion = {
 
 const MapScreen = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const { location: currentLocation, policeEvasion, reputation, adultMode, marketIntel } = useSelector((state: RootState) => state.player);
-  const isDebugMode = window.location.search.includes('debug=true');
-  
-  // Check if we're on mobile to increase event frequency
-  const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-
+  const { location: currentLocation, reputation, adultMode, marketIntel } = useSelector((state: RootState) => state.player);
   const handleTravel = (location: string) => {
     if (location !== currentLocation) {
       dispatch(travel(location));
@@ -129,34 +124,7 @@ const MapScreen = () => {
         marketIntel: marketIntel
       }));
 
-      // Get last event time from localStorage
-      const lastEventTime = Number(localStorage.getItem('lastEventTime')) || 0;
-      const currentTime = Date.now();
-      
-      // Reduce cooldown period to increase event frequency
-      // Even shorter cooldown on mobile
-      const cooldownPeriod = isMobileDevice ? 5000 : 10000; // 5 seconds on mobile, 10 seconds otherwise
-      
-      // Police risk is reduced by player's evasion skill
-      // Increase base risk significantly to trigger more events
-      // Higher base chance on mobile
-      const baseRisk = isMobileDevice ? 0.8 : 0.6; // 80% on mobile, 60% otherwise
-      const modifiedRisk = baseRisk * (1 - policeEvasion / 200); // Less reduction from evasion
-      
-      if (isDebugMode) {
-        console.log(`Event chance: ${modifiedRisk.toFixed(2)}, Cooldown passed: ${currentTime - lastEventTime > cooldownPeriod}`);
-        console.log(`Is mobile: ${isMobileDevice}, Last event time: ${new Date(lastEventTime).toLocaleTimeString()}`);
-      }
-      
-      // Only trigger event if enough time has passed
-      if (Math.random() < modifiedRisk && currentTime - lastEventTime > cooldownPeriod) {
-        if (isDebugMode) {
-          console.log("Triggering random event!");
-        }
-        dispatch(triggerRandomEvent(location));
-        // Save the current time to localStorage for cooldown
-        localStorage.setItem('lastEventTime', currentTime.toString());
-      }
+      dispatch(triggerRandomEventAsync(location))
     }
   };
 
@@ -185,7 +153,7 @@ const MapScreen = () => {
                     key={loc}
                     onClick={() => handleTravel(loc)}
                     disabled={loc === currentLocation}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-between gap-1 
+                    className={`min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-between gap-1
                       ${loc === currentLocation ? 'bg-primary text-white shadow-md' : 'bg-background hover:bg-primary/10'}`}
                   >
                     <span className="truncate">{loc}</span>

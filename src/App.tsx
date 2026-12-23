@@ -1,5 +1,7 @@
+import {rank} from './store/progression'
+import {encode,key} from './store/save'
 import { useState, useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch, useStore } from "react-redux";
 import { RootState } from "./store/store";
 import MapScreen from "./components/MapScreen";
 import MarketScreen from "./components/MarketScreen";
@@ -32,44 +34,27 @@ type Screen = "map" | "market" | "loan" | "upgrades";
 
 function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>("map");
-  const { cash, location, currentDay, maxDays, reputation, debt, debtInterest, policeEvasion, marketIntel } = useSelector(
-    (state: RootState) => state.player
-  );
-  const { inventory, inventorySpace } = useSelector((state: RootState) => state.player);
+  const player=useSelector((s:RootState)=>s.player)
+  const {cash,location,currentDay,maxDays,reputation,debt,heat}=player
+  const tier=rank(player)
+  const game=useStore<RootState>()
+  const [unreadable,setUnreadable]=useState('unreadable' in game&&game.unreadable===true)
+  const [saveFailed,setSaveFailed]=useState(false)
   const dispatch = useDispatch();
   const adultMode = useSelector((state: RootState) => state.player.adultMode);
-  const [showTips, setShowTips] = useState(true);
+  const [showTips, setShowTips] = useState(currentDay === 1);
   // Add debug mode detection
   const isDebugMode = window.location.search.includes('debug=true');
 
-  useEffect(() => {
-    localStorage.setItem(
-      "boganHustler",
-      JSON.stringify({
-        cash,
-        location,
-        currentDay,
-        reputation,
-        inventory,
-        inventorySpace,
-        debt,
-        debtInterest,
-        policeEvasion,
-        marketIntel,
-        adultMode
-      })
-    );
-  }, [cash, location, currentDay, reputation, inventory, inventorySpace, debt, debtInterest, policeEvasion, marketIntel, adultMode]);
-
-  useEffect(() => {
-    const savedMode = localStorage.getItem("boganHustlerAdultMode");
-    if (savedMode !== null) {
-      const isAdult = JSON.parse(savedMode);
-      if (isAdult !== adultMode) {
-        dispatch(toggleAdultMode());
-      }
+  useEffect(()=>{
+    if(unreadable||isDebugMode)return
+    function save(){
+      try {localStorage.setItem(key,encode(game.getState()));setSaveFailed(false)}
+      catch {setSaveFailed(true)}
     }
-  }, []);
+    save()
+    return game.subscribe(save)
+  },[game,unreadable,isDebugMode])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-user-interacted', 'true');
@@ -94,13 +79,20 @@ function App() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, []);
 
+  if(unreadable)return <main className="card m-4"><h1>Can’t open this run</h1><p>Your old save hasn’t been replaced. You can reload to try again or start a new run.</p><button className="btn btn-primary" onClick={()=>setUnreadable(false)}>Replace save with a new run</button></main>
+
   if (currentDay > maxDays) {
     return (
       <div className="min-h-screen bg-background p-4 flex flex-col items-center justify-center">
         <h1 className="text-4xl font-bold text-primary mb-4">Game Over, Mate!</h1>
+        <p>{tier.name} · {reputation} Cred · {heat} Heat</p>
+        <p>Debt ${debt.toFixed(2)} · Cash less debt ${(cash-debt).toFixed(2)}</p>
+        {saveFailed&&<p>Storage unavailable. Try again before leaving.</p>}
         <p className="text-xl mb-4">Final Cash: ${cash}</p>
         <button 
-          onClick={() => window.location.reload()}
+          onClick={() => {
+            try {if(!isDebugMode)localStorage.removeItem(key);window.location.reload()}catch{setSaveFailed(true)}
+          }}
           className="btn btn-primary"
         >
           Play Again
@@ -182,7 +174,7 @@ function App() {
                 <div className="text-xl font-bold">{currentDay}/{maxDays}</div>
               </div>
               <div className="stat-card">
-                <div className="text-sm text-text/70">Reputation</div>
+                <div className="text-sm text-text/70">Cred</div>
                 <div className="text-xl font-bold">{reputation}</div>
               </div>
               {debt > 0 && (
@@ -196,6 +188,18 @@ function App() {
             </div>
           </div>
 
+          <div className="sticky top-0 z-20 rounded-t-xl px-4 py-2 bg-amber-950 border-b border-amber-400/40" aria-live="polite">
+          <div className="text-xs uppercase font-bold text-amber-300">Dealer tier {tier.index+1} · {tier.next?tier.points+' / '+tier.next+' points':'Top tier'}</div>
+          <h2 className="text-lg font-bold">{tier.name}</h2>
+          </div>
+          <section className="mb-4 p-4 rounded-b-xl bg-stone-950">
+          <p className="text-sm">Days, gear, Cred and spare cash build your rank.</p>
+          <div className="flex gap-4 mt-2 font-semibold"><span>{reputation} Cred</span><span>{heat??0}/100 Heat</span></div>
+          <p className="text-sm" role="status">{[player.credReason,player.heatReason].filter(Boolean).join(' • ')}</p>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer py-2">What changes my odds?</summary>Cred opens doors. Big trades draw Heat and make trouble more likely. Each trip cools things down. Transport helps.</details>
+          {saveFailed&&<p role="alert">Couldn’t save this run. Keep the page open.</p>}
+          {isDebugMode&&<p>Debug session · saving paused</p>}
+          </section>
           {/* Main Content */}
           <main className="card mb-20">
             {showTips && (

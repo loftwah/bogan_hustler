@@ -1,101 +1,68 @@
-import { useDispatch, useSelector } from "react-redux";
-import { upgradeInventory, upgradePoliceEvasion, upgradeMarketIntel } from "../store/playerSlice";
-import type { RootState } from "../types";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faBox, 
-  faRunning, 
-  faBrain,
-  faArrowUp
-} from '@fortawesome/free-solid-svg-icons';
+import { useSelector, useDispatch } from 'react-redux'
+import type { RootState } from '../store/store'
+import { purchase } from '../store/playerSlice'
+import {
+  categories,
+  count,
+  nextAsset,
+  rank,
+  shop,
+  tiers,
+} from '../store/progression'
 
-const UpgradesScreen = () => {
-  const dispatch = useDispatch();
-  const { cash, inventorySpace, policeEvasion, marketIntel } = useSelector(
-    (state: RootState) => state.player
-  );
-
+export default function UpgradesScreen() {
+  const p = useSelector((s: RootState) => s.player)
+  const dispatch = useDispatch()
   return (
-    <div className="max-w-7xl mx-auto p-4 space-y-6">
-      <div className="card space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Upgrades</h2>
-          <span className="px-3 py-1 bg-background/50 rounded-md text-sm">
-            Cash: ${cash}
-          </span>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Inventory Space Upgrade */}
-          <div className="card bg-background/50 space-y-4">
-            <div className="space-y-2">
-              <h3 className="text-lg font-semibold">
-                <FontAwesomeIcon icon={faBox} className="mr-2" />
-                Inventory Space
-              </h3>
-              <div className="space-y-1">
-                <p className="text-sm text-text/70">Current: {inventorySpace} units</p>
-                <p className="text-sm text-text/70">Effect: +5 space</p>
-                <p className="text-sm font-medium text-primary">Cost: $500</p>
-              </div>
-            </div>
-            <button 
-              onClick={() => dispatch(upgradeInventory())}
-              disabled={cash < 500}
-              className="btn btn-primary w-full"
-            >
-              <FontAwesomeIcon icon={faArrowUp} className="mr-2" />
-              Upgrade Space
-            </button>
-          </div>
-
-          {/* Police Evasion Upgrade */}
-          <div className="card bg-background/50 space-y-4">
-            <div className="space-y-2">
-              <h3 className="text-lg font-semibold">
-                <FontAwesomeIcon icon={faRunning} className="mr-2" />
-                Police Evasion
-              </h3>
-              <div className="space-y-1">
-                <p className="text-sm text-text/70">Current: {policeEvasion}%</p>
-                <p className="text-sm text-text/70">Effect: +20% evasion</p>
-                <p className="text-sm font-medium text-primary">Cost: $1,000</p>
-              </div>
-            </div>
-            <button 
-              onClick={() => dispatch(upgradePoliceEvasion())}
-              disabled={cash < 1000 || policeEvasion >= 100}
-              className="btn btn-primary w-full"
-            >
-              Upgrade Evasion
-            </button>
-          </div>
-
-          {/* Market Intel Upgrade */}
-          <div className="card bg-background/50 space-y-4">
-            <div className="space-y-2">
-              <h3 className="text-lg font-semibold">
-                <FontAwesomeIcon icon={faBrain} className="mr-2" />
-                Market Intel
-              </h3>
-              <div className="space-y-1">
-                <p className="text-sm text-text/70">Current: {marketIntel}%</p>
-                <p className="text-sm text-text/70">+15 points · Price guide at 15, market depth at 30, local tips at 45.</p>
-                <p className="text-sm font-medium text-primary">Cost: $750</p>
-              </div>
-            </div>
-            <button 
-              onClick={() => dispatch(upgradeMarketIntel())}
-              disabled={cash < 750 || marketIntel >= 100}
-              className="btn btn-primary w-full"
-            >
-              Upgrade Intel
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default UpgradesScreen; 
+    <section className="pb-24 space-y-3">
+      <h2 className="text-xl font-bold">The swap meet</h2>
+      <p>
+        Spend cash on gear to keep for this run. Each purchase adds two tier
+        points.
+      </p>
+      {categories.map(k => {
+        const next = nextAsset(p, k)
+        const owned = shop[k].slice(0, count(p, k))
+        const unlocked = next && rank(p).index >= next[2]
+        return (
+          <article
+            key={k}
+            className="rounded-xl border border-teal-800 bg-teal-950 p-4 space-y-2"
+          >
+            <h3 className="font-bold uppercase text-teal-200">
+              {k === 'contacts' ? 'Market intel' : k}
+            </h3>
+            {owned.length > 0 && (
+              <p className="text-sm">
+                Owned · {owned.map(row => row[0]).join(', ')}
+              </p>
+            )}
+            {next ? (
+              <>
+                <h4 className="text-lg font-bold">
+                  {next[0]} · ${next[1]}
+                </h4>
+                <p>{next[3]}</p>
+                <button
+                  className="btn btn-primary min-h-11 w-full disabled:opacity-60"
+                  disabled={!unlocked || p.cash < next[1]}
+                  onClick={() => dispatch(purchase(k))}
+                >
+                  {!unlocked
+                    ? 'Unlock at ' + tiers[next[2]]
+                    : p.cash < next[1]
+                      ? 'Short $' + Math.ceil(next[1] - p.cash)
+                      : k === 'contacts'
+                        ? 'Upgrade Intel'
+                        : 'Buy ' + next[0]}
+                </button>
+              </>
+            ) : (
+              <p>Full set</p>
+            )}
+          </article>
+        )
+      })}
+    </section>
+  )
+}

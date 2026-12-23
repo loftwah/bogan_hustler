@@ -1,8 +1,8 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { RootState } from "./store";
-import { PlayerState } from '../types';
-import { getLocationType } from './marketSlice';
+import { direct, fresh, type History } from './director';
+import { getLocationType, locationTypes } from './marketSlice';
 
 export interface InventoryItem {
   name: string;
@@ -10,6 +10,7 @@ export interface InventoryItem {
 }
 
 export interface EventOutcome {
+  heat?:number;
   cash?: number;
   reputation?: number;
   inventory?: InventoryItem[];
@@ -48,6 +49,7 @@ export interface EventChoice {
 }
 
 interface EventConditions {
+  mature?:boolean;
   minReputation?: number;
   maxReputation?: number;
   location?: string[];
@@ -69,6 +71,7 @@ export interface EnhancedEvent extends Event {
 }
 
 export interface EventState {
+ history?:History; trace?:string[]; chance?:number;
   activeEvent: Event | null;
 }
 
@@ -251,6 +254,7 @@ export const enhancedEvents: EnhancedEvent[] = [
     id: "bikie_shakedown",
     description: "Rebels MC caught you dealing on their turf in %location%. Time to pay up.",
     conditions: {
+      mature:true,
       minReputation: -30,
       maxReputation: 70,
       chance: 0.25
@@ -278,6 +282,7 @@ export const enhancedEvents: EnhancedEvent[] = [
     id: "underbelly_meeting",
     description: "Carl Williams wants to meet at %location%. Says he's got a business proposition.",
     conditions: {
+      mature:true,
       minReputation: 30,
       location: ["Carlton", "Melbourne CBD", "St Kilda"],
       chance: 0.2
@@ -336,6 +341,7 @@ export const enhancedEvents: EnhancedEvent[] = [
     id: "chopper_shakedown",
     description: "Mark 'Chopper' Read caught wind of your operation. He's waiting outside.",
     conditions: {
+      mature:true,
       minReputation: -20,
       maxReputation: 40,
       location: ["Melbourne CBD", "Pentridge", "Brunswick"],
@@ -396,6 +402,7 @@ export const enhancedEvents: EnhancedEvent[] = [
     id: "kings_cross_incident",
     description: "John Ibrahim's boys spotted you dealing on their turf in %location%.",
     conditions: {
+      mature:true,
       location: ["Kings Cross"],
       chance: 0.25
     },
@@ -454,6 +461,7 @@ export const enhancedEvents: EnhancedEvent[] = [
     id: "junkie_story",
     description: "A wild-eyed bloke at %location% starts telling you about the time he fought off a drop bear while high on ice.",
     conditions: {
+      mature:true,
       chance: 0.15,
       minReputation: -50
     },
@@ -511,13 +519,12 @@ const eventSlice = createSlice({
     triggerEvent: (state, action: PayloadAction<Event>) => {
       state.activeEvent = action.payload;
     },
-    triggerRandomEvent: (state, action: PayloadAction<string>) => {
-      const location = action.payload;
-      const event = enhancedEvents[Math.floor(Math.random() * enhancedEvents.length)];
-      state.activeEvent = {
-        ...event,
-        description: event.description.replace("%location%", location),
-      };
+    recordTrip:(state,action:PayloadAction<ReturnType<typeof direct>>)=>{
+       const {history,event,trace,chance}=action.payload
+       state.history=history
+       state.activeEvent=event
+       state.trace=trace
+       state.chance=chance
     },
     clearEvent: (state) => {
       state.activeEvent = null;
@@ -525,181 +532,14 @@ const eventSlice = createSlice({
   },
 });
 
-export const { triggerEvent, triggerRandomEvent, clearEvent } = eventSlice.actions;
+export const {triggerEvent,recordTrip,clearEvent}=eventSlice.actions
 
-// Update event trigger logic
-export const triggerRandomEventAsync = createAsyncThunk(
-  'events/triggerRandom',
-  async (location: string, { getState }) => {
-    const state = getState() as RootState;
-    const { reputation, currentDay, policeEvasion } = state.player;
-    const isDebugMode = window.location.search.includes('debug=true');
-    
-    // Check if we're on mobile to increase event frequency
-    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    
-    // IMPORTANT FIXES:
-    // 1. Significantly increase base event chance 
-    // 2. Reduce police evasion impact to ensure events still trigger
-    // 3. Provide even higher chance on mobile devices
-    
-    // Increase base event chance
-    const baseEventChance = isMobileDevice ? 0.85 : 0.75; // 85% on mobile, 75% on desktop (increased from 0.7)
-    const modifiedChance = baseEventChance * (1 - policeEvasion / 400); // Further reduced police evasion impact
-    
-    if (isDebugMode) {
-      console.log(`[Event System] Base chance: ${baseEventChance.toFixed(2)}, Modified chance: ${modifiedChance.toFixed(2)}, Mobile: ${isMobileDevice}`);
-    }
-    
-    if (Math.random() > modifiedChance) {
-      if (isDebugMode) {
-        console.log('[Event System] Random roll failed, no event triggered');
-      }
-      return null;
-    }
-
-    // Get all events that could potentially trigger in this location
-    const locationEvents = enhancedEvents.filter(event => {
-      // If no location specified in conditions, event can happen anywhere
-      if (!event.conditions.location) return true;
-      return event.conditions.location.includes(location);
-    });
-
-    if (isDebugMode) {
-      console.log(`[Event System] Found ${locationEvents.length} possible events for location ${location}`);
-    }
-    
-    if (locationEvents.length === 0) {
-      return null;
-    }
-
-    // Filter events by cooldown - but with much more lenient checks
-    const availableEvents = locationEvents.filter(event => {
-      // Non-repeatable events that haven't triggered yet
-      if (!event.repeatable && !event.lastTriggered) return true;
-      
-      // Repeatable events with cooldown
-      if (event.repeatable && event.lastTriggered && event.cooldown) {
-        const daysSinceLastTrigger = currentDay - event.lastTriggered;
-        
-        // Reduce cooldown even more for mobile
-        const cooldownReduction = isMobileDevice ? 0.2 : 0.3; // 80% reduction on mobile, 70% on desktop
-        const adjustedCooldown = Math.max(1, Math.ceil(event.cooldown * cooldownReduction));
-        
-        if (daysSinceLastTrigger < adjustedCooldown) {
-          if (isDebugMode) {
-            console.log(`[Event System] Event ${event.id} on cooldown. Days since trigger: ${daysSinceLastTrigger}, Adjusted cooldown: ${adjustedCooldown}`);
-          }
-          return false;
-        }
-      }
-      return true;
-    });
-
-    if (isDebugMode) {
-      console.log(`[Event System] ${availableEvents.length} events available after cooldown check`);
-    }
-    
-    if (availableEvents.length === 0) {
-      return null;
-    }
-
-    // Filter by reputation and other conditions
-    const eligibleEvents = availableEvents.filter(event => {
-      const conditions = event.conditions;
-      
-      return (!conditions.minReputation || reputation >= conditions.minReputation) &&
-             (!conditions.maxReputation || reputation <= conditions.maxReputation);
-    });
-
-    if (isDebugMode) {
-      console.log(`[Event System] ${eligibleEvents.length} events eligible after reputation check`);
-    }
-    
-    if (eligibleEvents.length === 0) {
-      return null;
-    }
-
-    // Weight events based on their 'chance' property for better distribution
-    const totalWeight = eligibleEvents.reduce((sum, event) => sum + (event.conditions.chance || 0.1), 0);
-    let random = Math.random() * totalWeight;
-    
-    let selectedEvent = eligibleEvents[0]; // Default to first event
-    
-    for (const event of eligibleEvents) {
-      random -= (event.conditions.chance || 0.1);
-      if (random <= 0) {
-        selectedEvent = event;
-        break;
-      }
-    }
-    
-    if (isDebugMode) {
-      console.log(`[Event System] Selected event: ${selectedEvent.id}`);
-    }
-    
-    // Update lastTriggered
-    selectedEvent.lastTriggered = currentDay;
-    
-    // Save event to localStorage for persistence (new)
-    try {
-      localStorage.setItem('lastTriggeredEvent', JSON.stringify({
-        id: selectedEvent.id,
-        day: currentDay,
-        timestamp: Date.now()
-      }));
-    } catch (e) {
-      if (isDebugMode) {
-        console.error('[Event System] Failed to save event to localStorage', e);
-      }
-    }
-    
-    return {
-      ...selectedEvent,
-      description: selectedEvent.description.replace("%location%", location)
-    };
-  }
-);
-
-// Helper function to calculate event weights
-export const calculateEventWeight = (event: EnhancedEvent, player: PlayerState): number => {
-  let weight = 1;
-
-  // Increase weight for police events when police evasion is low
-  if (event.id.includes('police') && player.policeEvasion < 50) {
-    weight *= 1.5;
-  }
-
-  // Increase weight for gang events when reputation is low
-  if (event.id.includes('gang') && player.reputation < 0) {
-    weight *= 1.3;
-  }
-
-  // Add time-based risk
-  const hour = new Date().getHours();
-  if (hour >= 22 || hour <= 4) {
-    weight *= 1.2; // 20% more likely at night
-  }
-  
-  // Add location-based risk
-  const locationType = getLocationType(player.location);
-  if (locationType === 'hardcoreArea') {
-    weight *= 1.3; // 30% more likely in hardcore areas
-  } else if (locationType === 'cityCenter') {
-    weight *= 0.8; // 20% less likely in city centers
-  }
-
-  return weight;
-};
-
-export const getEventCooldownStatus = (event: EnhancedEvent, currentDay: number): string => {
-  if (!event.repeatable || !event.cooldown || !event.lastTriggered) return '';
-  
-  const daysSinceLastTrigger = currentDay - event.lastTriggered;
-  const daysRemaining = event.cooldown - daysSinceLastTrigger;
-  
-  if (daysRemaining <= 0) return 'Ready';
-  return `${daysRemaining} days`;
-};
-
-export default eventSlice.reducer; 
+export const triggerRandomEventAsync=createAsyncThunk('events/triggerRandom',
+ (location:string,{getState,dispatch})=>{
+ const state=getState() as RootState
+ if(state.events.activeEvent||state.player.currentDay>state.player.maxDays)return null
+ const result=direct({...state.player,location},state.events.history??fresh,enhancedEvents,locationTypes[getLocationType(location)].policeRisk)
+ dispatch(recordTrip(result))
+ return result.event
+})
+export default eventSlice.reducer

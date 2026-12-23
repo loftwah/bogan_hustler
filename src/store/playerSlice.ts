@@ -1,7 +1,13 @@
+import {heatChange,rank,nextAsset,type Category} from "./progression"
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { InventoryItem } from "../types";
 
 export interface PlayerState {
+  heat?:number
+  heatReason?:string
+  credReason?:string
+  wheels?:number
+  testTier?:number
   cash: number;
   inventory: InventoryItem[];
   inventorySpace: number;
@@ -16,7 +22,8 @@ export interface PlayerState {
   adultMode: boolean;
 }
 
-const initialState: PlayerState = {
+export const initialState: PlayerState = {
+  heat:0, wheels:0,
   cash: 1000,
   inventory: [],
   inventorySpace: 10,
@@ -36,6 +43,7 @@ const MIN_DEBT = 0;
 
 // Add new action for handling event outcomes
 export interface EventOutcomePayload {
+  heat?:number;
   cash?: number;
   reputation?: number;
   policeEvasion?: number;
@@ -45,9 +53,25 @@ const playerSlice = createSlice({
   name: "player",
   initialState,
   reducers: {
+    debugTier: (state,action:PayloadAction<number|undefined>)=>{
+      state.testTier=action.payload
+    },
+    purchase:(state,action:PayloadAction<Category>)=>{
+      const k=action.payload
+      const asset=nextAsset(state,k)
+      if(!asset||state.cash<asset[1]||rank(state).index<asset[2])return
+      state.cash-=asset[1]
+      if(k==='storage')state.inventorySpace+=5
+      if(k==='contacts')state.marketIntel=Math.min(100,state.marketIntel+15)
+      if(k==='transport'){
+        state.wheels=(state.wheels??0)+1
+        state.policeEvasion=Math.min(100,state.policeEvasion+20)
+      }
+    },
     travel: (state, action: PayloadAction<string>) => {
       state.location = action.payload;
       state.currentDay += 1;
+      heatChange(state,-5-2*(state.wheels??0),'Day on the road')
       
       if (state.debt > MIN_DEBT) {
         // Use fixed-point arithmetic to avoid floating-point errors
@@ -84,6 +108,7 @@ const playerSlice = createSlice({
       }
 
       state.cash -= totalCost;
+      if(intQuantity>=5)heatChange(state,Math.min(20,intQuantity),'Bulk order')
       
       const existingItem = state.inventory.find((item: InventoryItem) => item.name === drug);
       if (existingItem) {
@@ -109,6 +134,7 @@ const playerSlice = createSlice({
       }
 
       state.cash += totalEarned;
+      if(intQuantity>=5)heatChange(state,Math.min(20,intQuantity),'Big sale')
       existingItem.quantity -= intQuantity;
       
       if (existingItem.quantity === 0) {
@@ -116,6 +142,7 @@ const playerSlice = createSlice({
       }
     },
     takeLoan: (state, action: PayloadAction<number>) => {
+      if(!Number.isSafeInteger(action.payload)||action.payload<=0||state.debt+action.payload>MAX_DEBT)return;
       state.cash += action.payload;
       state.debt += action.payload;
     },
@@ -147,7 +174,7 @@ const playerSlice = createSlice({
     },
     toggleAdultMode: (state) => {
       state.adultMode = !state.adultMode;
-      localStorage.setItem("boganHustlerAdultMode", JSON.stringify(state.adultMode));
+
     },
     adjustCashFromEvent: (state, action: PayloadAction<number>) => {
       state.cash += action.payload;
@@ -155,14 +182,19 @@ const playerSlice = createSlice({
     adjustStatsFromEvent: (state, action: PayloadAction<EventOutcomePayload>) => {
       const { cash, reputation, policeEvasion } = action.payload;
       if (cash) state.cash = Math.max(0, state.cash + cash);
-      if (reputation) state.reputation = Math.max(-100, Math.min(100, state.reputation + reputation));
+      if (reputation) {
+        const was=state.reputation
+        state.reputation = Math.max(-100, Math.min(100, was + reputation));
+        state.credReason='Encounter · '+(state.reputation>was?'+':'')+(state.reputation-was)+' Cred'
+      }
+      heatChange(state,action.payload.heat??(reputation?Math.min(12,Math.abs(reputation)):0),'Encounter')
       if (policeEvasion) state.policeEvasion = Math.max(0, Math.min(100, state.policeEvasion + policeEvasion));
     },
   },
 });
 
 export const {
-  travel,
+  travel, purchase, debugTier,
   buyDrug,
   sellDrug,
   takeLoan,

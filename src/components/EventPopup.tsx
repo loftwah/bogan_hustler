@@ -32,6 +32,7 @@ interface EventChoice {
 
 const EventPopup = () => {
   const dispatch = useDispatch();
+  const family = useSelector((state:RootState)=>state.events.history?.last)
   const event = useSelector((state: RootState) => state.events.activeEvent);
   const location = useSelector((state: RootState) => state.player.location);
   const [fightNotice, setFightNotice] = useState('');
@@ -101,6 +102,7 @@ const EventPopup = () => {
 
     const effects = {
       cash: outcome.cash || 0,
+      heat:outcome.heat,
       reputation: outcome.reputation || 0,
       policeEvasion: outcome.policeEvasion || 0,
     };
@@ -222,7 +224,7 @@ const EventPopup = () => {
       }
       
       if ('triggerMinigame' in outcome && outcome.triggerMinigame) {
-        details.push('💥 Fight to win reputation!');
+        details.push('💥 Fight to win Cred!');
       }
       
       if ('baseEffects' in outcome && outcome.baseEffects) {
@@ -254,7 +256,8 @@ const EventPopup = () => {
     // Combine all stats into a single line
     const stats = [];
     if (outcome.cash) stats.push(`$${outcome.cash > 0 ? '+' : ''}${outcome.cash}`);
-    if (outcome.reputation) stats.push(`${outcome.reputation > 0 ? '+' : ''}${outcome.reputation}r`);
+    if(outcome.heat)stats.push((outcome.heat>0?'+':'')+outcome.heat+' Heat')
+    if (outcome.reputation) stats.push(`${outcome.reputation > 0 ? '+' : ''}${outcome.reputation} Cred`);
     if (outcome.policeEvasion) stats.push(`${outcome.policeEvasion > 0 ? '+' : ''}${outcome.policeEvasion}e`);
     
     if (stats.length > 0) {
@@ -282,13 +285,12 @@ const EventPopup = () => {
       )}
       
       {/* Regular event popup */}
-      <div className={`fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center p-2 sm:p-4 z-[100] overflow-y-auto ${showMinigame ? 'hidden' : 'block'}`}>
-        <div className="bg-surface rounded-lg shadow-lg border border-border w-full max-w-md my-4 sm:my-0">
+      <div className={`fixed inset-0 bg-black/50 flex items-start justify-center p-2 sm:p-4 z-[100] overflow-y-auto ${showMinigame ? 'hidden' : 'block'}`}>
+        <div className="bg-surface rounded-lg shadow-lg border border-border w-full max-w-md my-auto">
           {/* Header */}
-          <div className="sticky top-0 bg-surface p-3 sm:p-4 border-b border-border z-10">
+          <div className="bg-surface p-3 sm:p-4 border-b border-border z-10">
             <h3 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-              {event.id.includes('police') ? '🚨 ' : '⚠️ '}
-              Warning
+              {family==='Bullshit'?'Local mishap':family??'Warning'}
             </h3>
             <p className="mt-2 text-sm sm:text-base">{event.description}</p>
             {fightNotice && <p className="mt-2 text-sm font-semibold" role="alert">{fightNotice}</p>}
@@ -299,7 +301,7 @@ const EventPopup = () => {
             {event.choices.map((choice, index) => (
               <button 
                 key={index}
-                onClick={() => handleChoice(choice)}
+                data-encounter-choice onClick={() => handleChoice(choice)}
                 className="btn w-full bg-surface/90 hover:bg-surface text-sm relative overflow-hidden border border-border/50 hover:border-primary/50 transition-all"
                 aria-label={choice.text}
               >

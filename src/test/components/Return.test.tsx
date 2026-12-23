@@ -1,17 +1,13 @@
-import { configureStore } from '@reduxjs/toolkit'
+import { createGameStore } from '../../store/store'
 import { render, fireEvent, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { expect, it, vi } from 'vitest'
-// Match main.tsx. Market data imports the map's region list during startup.
-import player from '../../store/playerSlice'
-import events from '../../store/eventSlice'
-import market from '../../store/marketSlice'
 import App from '../../App'
 
 vi.mock('../../components/AudioPlayer', () => ({ AudioPlayer: () => null }))
 
 function mount() {
-  const store = configureStore({ reducer: { player, events, market } })
+  const store = createGameStore()
   return render(
     <Provider store={store}>
       <App />
@@ -28,8 +24,8 @@ it('checks a day change across a fresh store and mount', () => {
     expect(saved).toContain('"currentDay":2')
     game.unmount()
     mount()
-    // Known reset. When restore ships, require the same snapshot here.
-    expect(localStorage.getItem('boganHustler')).toContain('"currentDay":1')
+    expect(screen.getByText("Redfern", {selector: "div"})).toBeInTheDocument()
+    expect(localStorage.getItem('boganHustler')).toContain('"currentDay":2')
   } finally {
     random.mockRestore()
     localStorage.clear()

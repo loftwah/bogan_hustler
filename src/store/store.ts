@@ -1,33 +1,29 @@
-import { configureStore } from "@reduxjs/toolkit";
-import playerReducer, { PlayerState } from "./playerSlice";
-import marketReducer, { MarketState } from "./marketSlice";
-import eventReducer, { EventState } from "./eventSlice";
-
-// Debug logging middleware
-const loggerMiddleware = () => (next: any) => (action: any) => {
-  console.log('Dispatching:', action);
-  const result = next(action);
-  console.log('Next State:', store.getState());
-  return result;
-};
-
-export const store = configureStore({
-  reducer: {
-    player: playerReducer,
-    market: marketReducer,
-    events: eventReducer,
-  },
-  middleware: (getDefaultMiddleware) => 
-    getDefaultMiddleware().concat(loggerMiddleware),
-});
+import { configureStore } from '@reduxjs/toolkit'
+import player, { PlayerState } from './playerSlice'
+import market, { MarketState } from './marketSlice'
+import events, { EventState } from './eventSlice'
+import { decode, key } from './save'
 
 export interface RootState {
-  player: PlayerState;
-  market: MarketState;
-  events: EventState;
+  player: PlayerState
+  market: MarketState
+  events: EventState
 }
 
-export type AppDispatch = typeof store.dispatch;
-
-// Log initial state
-console.log('Initial Redux State:', store.getState()); 
+export function createGameStore() {
+  let preloadedState: RootState | undefined
+  let unreadable = false
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) preloadedState = decode(raw)
+  } catch {
+    unreadable = true
+  }
+  const game = configureStore({
+    reducer: { player, market, events },
+    preloadedState,
+  })
+  return Object.assign(game, { unreadable })
+}
+export const store = createGameStore()
+export type AppDispatch = typeof store.dispatch

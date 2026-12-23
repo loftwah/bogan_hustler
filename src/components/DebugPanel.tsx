@@ -1,8 +1,12 @@
+import {debugTier} from '../store/playerSlice'
+import {tiers} from '../store/progression'
 import { useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector,useDispatch } from 'react-redux';
 import { RootState } from '../store/store';
 
 const DebugPanel = () => {
+  const dispatch=useDispatch()
+  const encounter=useSelector((s:RootState)=>s.events)
   const [isOpen, setIsOpen] = useState(false);
   const eventState = useSelector((state: RootState) => state.events.activeEvent);
   const playerState = useSelector((state: RootState) => state.player);
@@ -60,32 +64,12 @@ const DebugPanel = () => {
           </div>
         </div>
 
-        {/* Event Control */}
-        <div className="mb-4">
-          <h4 className="font-bold mb-2">Debug Controls</h4>
-          <div className="flex flex-wrap gap-2">
-            <button 
-              onClick={() => {
-                localStorage.setItem('lastEventTime', '0');
-                alert('Event cooldown reset!');
-              }}
-              className="px-3 py-2 bg-primary text-white rounded-md"
-            >
-              Reset Event Cooldown
-            </button>
-            <button 
-              onClick={() => {
-                const lastEventTime = localStorage.getItem('lastEventTime');
-                const timeSince = lastEventTime ? Math.round((Date.now() - Number(lastEventTime)) / 1000) : 'unknown';
-                alert(`Last event: ${lastEventTime ? new Date(Number(lastEventTime)).toLocaleTimeString() : 'never'}\nSeconds since: ${timeSince}`);
-              }}
-              className="px-3 py-2 bg-surface border border-primary text-primary rounded-md"
-            >
-              Check Event Cooldown
-            </button>
-          </div>
-        </div>
-
+        <label>Force tier <select className="bg-black" value={playerState.testTier??''} onChange={e=>dispatch(debugTier(e.target.value===''?undefined:Number(e.target.value)))}>
+        <option value="">Earned</option>{tiers.map((tier,i)=><option key={tier} value={i}>{tier}</option>)}</select></label>
+        <p>Heat {playerState.heat} · Cred {playerState.reputation} · transport {playerState.wheels}</p>
+        <p>{playerState.heatReason} {playerState.credReason}</p>
+        <p>Last trip chance {Math.round(100*(encounter.chance??0))}% · quiet trips {encounter.history?.quiet??0}</p>
+        {encounter.trace?.map(reason=><p key={reason}>{reason}</p>)}
         {/* LocalStorage */}
         <div>
           <h4 className="font-bold mb-2">Device Info</h4>
