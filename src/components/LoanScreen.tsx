@@ -35,10 +35,10 @@ const LoanScreen = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-4 space-y-4">
+    <div className="max-w-2xl mx-auto space-y-4">
       <div className="card">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 className="text-xl font-bold">
             <FontAwesomeIcon icon={faHandHoldingUsd} className="mr-2" />
             Loan Shark
@@ -59,7 +59,7 @@ const LoanScreen = () => {
               value={loanAmount}
               onChange={(e) => setLoanAmount(Math.max(100, parseInt(e.target.value) || 100))}
               className="w-full bg-background border-border rounded-md px-3 py-2"
-              placeholder="Enter loan amount..."
+              aria-label="Loan amount" placeholder="Loan amount"
             />
             <button 
               onClick={() => dispatch(takeLoan(loanAmount))}
@@ -93,7 +93,7 @@ const LoanScreen = () => {
               type="number"
               min="0"
               max={Math.min(cash, debt)}
-              value={repayAmount}
+              aria-label="Repayment amount" value={repayAmount}
               onChange={(e) => setRepayAmount(Math.min(cash, Math.max(0, parseInt(e.target.value) || 0)))}
               className="w-full bg-background border-border rounded-md px-3 py-2"
               placeholder="Enter repayment amount..."

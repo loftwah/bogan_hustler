@@ -94,6 +94,10 @@ const EventPopup = () => {
     };
   }, []);
 
+  useEffect(()=>{
+    if(!event)return
+    document.querySelector<HTMLButtonElement>(showMinigame?'.turn button:enabled':'[data-encounter-choice]')?.focus({preventScroll:true})
+  },[event,showMinigame])
   if (!event) return null;
 
   const opening = event.choices[0]?.outcome
@@ -229,7 +233,7 @@ const EventPopup = () => {
       }
       
       if ('triggerMinigame' in outcome && outcome.triggerMinigame) {
-        details.push('💥 Fight to win Cred!');
+        details.push(outcome.requireLocation?.blacklist.includes(location) ? outcome.requireLocation.failureMessage : 'Play the encounter');
       }
       
       if ('baseEffects' in outcome && outcome.baseEffects) {
@@ -263,7 +267,7 @@ const EventPopup = () => {
     if (outcome.cash) stats.push(`${outcome.cash > 0 ? '+' : '-'}$${Math.abs(outcome.cash)}`);
     if(outcome.heat)stats.push((outcome.heat>0?'+':'')+outcome.heat+' Heat')
     if (outcome.reputation) stats.push(`${outcome.reputation > 0 ? '+' : ''}${outcome.reputation} Cred`);
-    if (outcome.policeEvasion) stats.push(`${outcome.policeEvasion > 0 ? '+' : ''}${outcome.policeEvasion}e`);
+    if (outcome.policeEvasion) stats.push(`${outcome.policeEvasion > 0 ? '+' : ''}${outcome.policeEvasion} evasion`);
     
     if (outcome.friend) {
       const { name, state } = outcome.friend

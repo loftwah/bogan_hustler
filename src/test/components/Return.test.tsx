@@ -24,7 +24,7 @@ it('checks a day change across a fresh store and mount', () => {
     expect(saved).toContain('"currentDay":2')
     game.unmount()
     mount()
-    expect(screen.getByText("Redfern", {selector: "div"})).toBeInTheDocument()
+    expect(screen.getByText("Redfern", {selector: "h1"})).toBeInTheDocument()
     expect(localStorage.getItem('boganHustler')).toContain('"currentDay":2')
   } finally {
     random.mockRestore()

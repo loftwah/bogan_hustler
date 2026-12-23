@@ -29,7 +29,6 @@ const TRACKS: Track[] = [
 
 export const AudioPlayer = () => {
   const audioRef = useRef(new Audio());
-  const progressBarRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -244,28 +243,14 @@ export const AudioPlayer = () => {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // Handle seeking when clicking on the progress bar
-  const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!progressBarRef.current) return;
-    
-    const progressBar = progressBarRef.current;
-    const rect = progressBar.getBoundingClientRect();
-    const clickPosition = (e.clientX - rect.left) / rect.width;
-    
-    if (!isNaN(duration) && isFinite(duration) && duration > 0) {
-      const newTime = clickPosition * duration;
-      audioRef.current.currentTime = newTime;
-      setCurrentTime(newTime);
-    }
-  };
-
+  const trackLength = Number.isFinite(duration) && duration > 0 ? duration : 0;
   return (
     <div className="flex flex-col gap-2 bg-surface/50 rounded-lg p-2 text-sm w-full xs:w-auto">
       <p className="text-xs text-center truncate px-1">
         {TRACKS[currentTrackIndex].title}
       </p>
 
-      <div className="flex flex-col xs:flex-row items-center justify-center xs:justify-between gap-2">
+      <div className="flex flex-col md:flex-row items-center justify-center md:justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
             onClick={previousTrack}
@@ -295,20 +280,22 @@ export const AudioPlayer = () => {
         <div className="flex-1 min-w-0 w-full px-2">
           <div className="flex items-center gap-1 text-xs text-text/70">
             <span className="w-8 text-right text-[10px]">{formatTime(currentTime)}</span>
-            <div 
-              ref={progressBarRef}
-              onClick={handleProgressBarClick}
-              className="flex-1 h-2 xs:h-1 bg-surface rounded-full overflow-hidden cursor-pointer"
-            >
-              <div 
-                className="h-full bg-primary"
-                style={{ width: `${(currentTime / duration) * 100}%` }}
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={(currentTime / duration) * 100}
-              />
-            </div>
+            <input
+              aria-label="Track position"
+              aria-valuetext={formatTime(currentTime)}
+              className="flex-1 cursor-pointer"
+              type="range"
+              min={0}
+              max={trackLength}
+              step={1}
+              value={Math.min(trackLength, Math.round(currentTime))}
+              disabled={!trackLength}
+              onChange={e => {
+                const value = Number(e.target.value);
+                audioRef.current.currentTime = value;
+                setCurrentTime(value);
+              }}
+            />
             <span className="w-8 text-left text-[10px]">{formatTime(duration)}</span>
           </div>
         </div>
@@ -348,7 +335,7 @@ export const AudioPlayer = () => {
             step="0.1"
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
-            className="w-12 sm:w-16 hidden xs:block"
+            className="w-16"
             aria-label="Volume control"
           />
         </div>

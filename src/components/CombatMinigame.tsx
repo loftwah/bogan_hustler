@@ -51,7 +51,7 @@ const CombatButton: React.FC<{
     <FontAwesomeIcon icon={icon} className={`text-xl mb-1 ${!disabled && "animate-pulse text-accent"}`} />
     <div className="flex flex-col items-center">
       <span className="font-bold">{moveType}</span>
-      <span className="text-xs">Energy: {move.energyCost} | Damage: {move.damage}</span>
+      <span className="text-xs flex flex-wrap justify-center gap-x-1"><span>Energy {move.energyCost}</span><span>Damage {move.damage}</span></span>
     </div>
     {!disabled && (
       <span className="absolute right-2 top-1 text-xs text-accent animate-ping">
@@ -275,7 +275,7 @@ export const CombatMinigame = ({ onComplete, opponentType }: Props) => {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-2 z-[101]">
-      <div className="bg-surface rounded-lg shadow-lg p-4 max-w-md w-full relative animate-fadeIn">
+      <div role="dialog" aria-label="Encounter" className="turn bg-surface rounded-lg shadow-lg p-3 max-w-md w-full relative animate-fadeIn">
         {/* Close button */}
         {gameState !== 'playing' && (
           <button 
@@ -340,7 +340,7 @@ export const CombatMinigame = ({ onComplete, opponentType }: Props) => {
           </div>
         ) : (
           <>
-            <div className="mb-4 space-y-2">
+            <div className="health mb-4 space-y-2">
               <div className="flex justify-between">
                 <span>You:</span>
                 <span className="font-bold" data-testid="player-health">{playerHealth}%</span>
@@ -406,7 +406,7 @@ export const CombatMinigame = ({ onComplete, opponentType }: Props) => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="moves grid grid-cols-2 gap-3">
               <CombatButton
                 moveType="Quick Strike"
                 move={config.specialMoves.quickStrike}

@@ -143,7 +143,7 @@ describe('AudioPlayer', () => {
       expect(screen.getByText('3:00')).toBeInTheDocument();
     });
 
-    it('updates progress bar width based on current time', () => {
+    it('keeps the seek slider in sync with playback', () => {
       render(<AudioPlayer />);
       
       const timeUpdateHandler = listener('timeupdate');
@@ -153,9 +153,10 @@ describe('AudioPlayer', () => {
         timeUpdateHandler();
       });
       
-      const progressBar = screen.getByRole('progressbar');
-      expect(progressBar).toHaveStyle({ width: '50%' });
-      expect(progressBar).toHaveAttribute('aria-valuenow', '50');
+      const position = screen.getByRole('slider', { name: 'Track position' });
+      expect(position).toHaveValue('90');
+      expect(position).toHaveAttribute('max', '180');
+      expect(position).toHaveAttribute('aria-valuetext', '1:30');
     });
 
     it('handles audio metadata loading', () => {
@@ -263,32 +264,13 @@ describe('AudioPlayer', () => {
   });
 
   describe('Progress bar seeking', () => {
-    it('renders a clickable progress bar', () => {
-      const { container } = render(<AudioPlayer />);
-      
-      // Get the progress bar element
-      const progressBar = container.querySelector('.cursor-pointer');
-      expect(progressBar).toBeTruthy();
-      
-      // Verify it has the correct classes and attributes
-      expect(progressBar).toHaveClass('cursor-pointer');
-      
-      // Verify there's a progress indicator inside
-      const progressIndicator = screen.getByRole('progressbar');
-      expect(progressIndicator).toBeInTheDocument();
-      
-      // Set some time and check if progress bar updates
-      act(() => {
-        // Simulate timeupdate event
-        const timeUpdateHandler = listener('timeupdate');
-        
-        mockAudio.currentTime = 90; // Half way through
-        timeUpdateHandler();
-      });
-      
-      // Verify the progress indicator shows correct progress
-      expect(progressIndicator).toHaveStyle({ width: '50%' });
-      expect(progressIndicator).toHaveAttribute('aria-valuenow', '50');
+    it('can seek using the native range input', () => {
+      render(<AudioPlayer />);
+      act(() => listener('timeupdate')());
+      const position = screen.getByRole('slider', {name:'Track position'});
+      fireEvent.change(position, {target:{value:'72'}});
+      expect(mockAudio.currentTime).toBe(72);
+      expect(position).toHaveAttribute('aria-valuetext','1:12');
     });
   });
 

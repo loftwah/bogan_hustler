@@ -226,7 +226,7 @@ describe('EventPopup', () => {
 
     expect(screen.getByText('80% chance:')).toBeInTheDocument();
     expect(screen.getByText('✅ -$500 +10 Cred')).toBeInTheDocument();
-    expect(screen.getByText('❌ -$1000 -20 Cred -5e')).toBeInTheDocument();
+    expect(screen.getByText('❌ -$1000 -20 Cred -5 evasion')).toBeInTheDocument();
   });
 
   it('should show minigame text for fight options', () => {
@@ -248,6 +248,6 @@ describe('EventPopup', () => {
       </Provider>
     );
 
-    expect(screen.getByText('💥 Fight to win Cred!')).toBeInTheDocument();
+    expect(screen.getByText('Play the encounter')).toBeInTheDocument();
   });
 }); 
