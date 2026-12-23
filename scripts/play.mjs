@@ -1,5 +1,6 @@
 // Real input replay for a fresh built game. No save fixtures or debug controls.
 import assert from 'node:assert/strict'
+if(!process.env.BOGAN_RUN)throw new Error('Use bun run test:play with the replay URL')
 const { chromium, webkit } = await import(
   process.env.PLAYWRIGHT_MODULE || 'playwright'
 )

@@ -8,20 +8,19 @@ Use Bun for the game, Node for Playwright and a local Chrome installation. The r
 
 ```sh
 bun install --frozen-lockfile
-bunx --no-install vitest run
-bun run build:custom
-bun run preview --host 127.0.0.1 --port 5296 --strictPort
+bun run test
 ```
 
-Run the following from another terminal. Stop the preview with Ctrl+C when finished.
+Run the following to start a private preview and close it after each replay.
 
 ```sh
 tools=$(mktemp -d)
 bun add --cwd "$tools" playwright@1.65.0
 export PLAYWRIGHT_MODULE="$tools/node_modules/playwright/index.mjs"
 "$tools/node_modules/.bin/playwright" install webkit
-node scripts/play.mjs http://127.0.0.1:5296/ > local.jsonl
-node scripts/play.mjs https://boganhustler.deanlofts.xyz/ > live.jsonl
+bun run test:game > local.jsonl
+bun run test:bookmark
+bun run test:play https://boganhustler.deanlofts.xyz/ > live.jsonl
 ```
 
 The trace is newline-delimited JSON. Each line gives viewport width, input or checkpoint, and the observed value. The game is in charge of valid actions. The replay reads the save to cross-check visible balances, cargo, location and day. It never sets a save, dispatches actions, injects inventory or opens debug mode. Draws of 0.97 and 0.0001 select quiet travel and early encounters respectively, subject to the game’s eligibility rules. The clock stays real. Prices can differ after dark.
