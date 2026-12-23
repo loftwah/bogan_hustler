@@ -1,20 +1,23 @@
 import { describe, it, expect } from 'vitest'
-import { calculateMarketDetails, getPriceGuidance } from '../../utils/marketCalculations'
+import {
+  calculateMarketDetails,
+  getPriceGuidance,
+} from '../../utils/marketCalculations'
 
 describe('Market Calculations', () => {
   describe('calculateMarketDetails', () => {
     it('should calculate correct max buy based on cash and space', () => {
       const details = calculateMarketDetails(
         100, // price
-        0,   // owned
-        50,  // supply
-        50,  // demand
+        0, // owned
+        50, // supply
+        50, // demand
         500, // cash
-        10,  // inventorySpace
-        0,   // currentInventoryUsed
+        10, // inventorySpace
+        0, // currentInventoryUsed
         'Test Drug',
         100, // marketIntel
-        {}   // nearbyPrices
+        {} // nearbyPrices
       )
 
       expect(details.maxBuy).toBe(5) // Should be limited by cash (500/100 = 5)
@@ -41,8 +44,8 @@ describe('Market Calculations', () => {
       const details = calculateMarketDetails(
         100,
         0,
-        20,  // low supply
-        80,  // high demand
+        20, // low supply
+        80, // high demand
         1000,
         10,
         0,
@@ -63,7 +66,9 @@ describe('Market Calculations', () => {
 
     it('should provide detailed guidance with high market intel', () => {
       const guidance = getPriceGuidance(80, 'Test Drug')
-      expect(guidance).toBe('Prices are very low for Test Drug - Great time to buy!')
+      expect(guidance).toBe(
+        'Prices are very low for Test Drug - Great time to buy!'
+      )
     })
   })
-}) 
+})

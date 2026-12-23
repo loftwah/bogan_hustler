@@ -62,7 +62,7 @@ export function decode(raw: string): RootState {
     heatReason: typeof v.heatReason === 'string' ? v.heatReason : undefined,
     credReason: typeof v.credReason === 'string' ? v.credReason : undefined,
     inventory: v.inventory.map((x: PlayerState['inventory'][number]) => {
-      if(typeof x.name !== 'string') throw Error('Invalid stock name')
+      if (typeof x.name !== 'string') throw Error('Invalid stock name')
       const name = productId(x.name)
       if (
         !Object.prototype.hasOwnProperty.call(itemData, name) ||
@@ -90,7 +90,15 @@ export function decode(raw: string): RootState {
   if (
     !between(history.quiet, 0, 31) ||
     !between(history.tier, 0, 5) ||
-    (history.last !== undefined && !['Opportunity','Market','Threat','Progression','Bullshit','Character'].includes(history.last)) ||
+    (history.last !== undefined &&
+      ![
+        'Opportunity',
+        'Market',
+        'Threat',
+        'Progression',
+        'Bullshit',
+        'Character',
+      ].includes(history.last)) ||
     !history.days ||
     !Object.values(history.days).every(day => between(day, 1, 31))
   )

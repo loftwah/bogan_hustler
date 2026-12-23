@@ -7,10 +7,10 @@
 </div>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![React](https://img.shields.io/badge/React-19.0.0-blue.svg)](https://reactjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7.2-blue.svg)](https://www.typescriptlang.rg/)
-[![Vite](https://img.shields.io/badge/Vite-6.1.0-646CFF.svg)](https://vitejs.dev/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4.1-38B2AC.svg)](https://tailwindcss.com/)
+[![React](https://img.shields.io/badge/React-19.3.1-blue.svg)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-blue.svg)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.4.5-646CFF.svg)](https://vitejs.dev/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4.19-38B2AC.svg)](https://tailwindcss.com/)
 
 ![ogimage](https://github.com/user-attachments/assets/3e875869-2868-4075-8675-4390c097f951)
 
@@ -37,8 +37,8 @@ Bogan Hustler is an Australian-themed trading game where you build your undergro
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
-- Bun (recommended) or npm
+- Node.js 26.14 or later in the 26 series for build tools and browser checks
+- Bun 1.5.0 for installs and scripts. Commit only bun.lock.
 
 ### Installation
 
@@ -50,15 +50,18 @@ git clone https://github.com/loftwah/bogan_hustler.git
 cd bogan_hustler
 
 # Install dependencies
-bun install
-# or
-npm install
+bun install --frozen-lockfile
 
 # Start development server
 bun dev
-# or
-npm run dev
 ```
+
+### Pick up the soundtrack
+
+Open the trip details and play a track. Pause or leave the page to save
+your place on this device. When you return, press Play to continue.
+Changing the volume keeps your place. If you muted the music, it stays muted.
+A browser that blocks local storage can play music for the current session.
 
 ## 🎯 Game Objectives
 

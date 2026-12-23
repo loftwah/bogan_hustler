@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 import { expect, afterEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import * as matchers from '@testing-library/jest-dom/matchers'
@@ -28,17 +28,6 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 })
 
-// Mock document if needed
-if (typeof document === 'undefined') {
-  globalThis.document = {
-    documentElement: {
-      setAttribute: vi.fn(),
-      removeAttribute: vi.fn(),
-      getAttribute: vi.fn()
-    }
-  } as any;
-}
-
 // Cleanup after each test
 afterEach(() => {
   cleanup()
@@ -53,4 +42,4 @@ vi.mock('window', () => ({
     volume: 1,
     loop: false,
   })),
-})) 
+}))

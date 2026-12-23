@@ -1,34 +1,34 @@
 // Export all event-related types
-export * from '../store/eventSlice';
+export * from '../store/eventSlice'
 
 // Export all player-related types including GameState
-export * from '../store/playerSlice';
+export * from '../store/playerSlice'
 
 // Create a new file for shared types
 export interface DrugMarket {
-  price: number;
-  supply: number;
-  demand: number;
+  price: number
+  supply: number
+  demand: number
 }
 
 export interface InventoryItem {
-  name: string;
-  quantity: number;
+  name: string
+  quantity: number
 }
 
 export interface MarketEvent {
-  id: string;
-  description: string;
-  effect: (market: Record<string, DrugMarket>) => void;
+  id: string
+  description: string
+  effect: (market: Record<string, DrugMarket>) => void
 }
 
 // Add strict type checking for event outcomes
 export type EventOutcome = {
-  cash?: number;
-  reputation?: number;
-  policeEvasion?: number;
-  inventory?: Array<{name: string; quantity: number}>;
-};
+  cash?: number
+  reputation?: number
+  policeEvasion?: number
+  inventory?: Array<{ name: string; quantity: number }>
+}
 
 // Note: We can remove this since it's now exported from playerSlice
 // export interface GameState {
@@ -43,4 +43,4 @@ export type EventOutcome = {
 //   policeEvasion: number;
 //   marketIntel: number;
 //   adultMode: boolean;
-// } 
+// }

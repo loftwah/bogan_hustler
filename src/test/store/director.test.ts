@@ -122,7 +122,7 @@ it('restores gear, quote and history, upgrades legacy stats and rejects corrupt 
     reputation: 12,
     policeEvasion: 40,
   }
-  const { wheels: _, ...legacy } = p
+  const legacy = { ...p, wheels: undefined }
   expect(decode(JSON.stringify(legacy)).player).toMatchObject({
     ...p,
     wheels: 2,

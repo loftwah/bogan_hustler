@@ -1,59 +1,73 @@
-import { useState } from 'react';
-import RaffleAppeal from './RaffleAppeal';
+import { useState } from 'react'
+import RaffleAppeal from './RaffleAppeal'
 
-const saveKey = 'boganHustler.clubScoreboard';
+const saveKey = 'boganHustler.clubScoreboard'
 
 const turns = {
   spot: {
     title: 'Read the ticket stubs',
-    result: 'The printer jams. You match the handwritten stubs and save the draw.',
+    result:
+      'The printer jams. You match the handwritten stubs and save the draw.',
   },
   swap: {
     title: 'Swap the printer rolls',
-    result: 'The printer wakes up. The sausage sizzle has sold the tickets twice.',
+    result:
+      'The printer wakes up. The sausage sizzle has sold the tickets twice.',
   },
-} as const;
+} as const
 
-type Turn = keyof typeof turns;
+type Turn = keyof typeof turns
 
 function readTurn(): Turn | null {
   try {
-    const saved = localStorage.getItem(saveKey);
-    return saved === 'spot' || saved === 'swap' ? saved : null;
+    const saved = localStorage.getItem(saveKey)
+    return saved === 'spot' || saved === 'swap' ? saved : null
   } catch {
-    return null;
+    return null
   }
 }
 
 export default function ClubScoreboard() {
-  const [turn, setTurn] = useState<Turn | null>(readTurn);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [turn, setTurn] = useState<Turn | null>(readTurn)
+  const [saveFailed, setSaveFailed] = useState(false)
 
   function play(choice: Turn) {
-    if (turn) return;
+    if (turn) return
     try {
-      localStorage.setItem(saveKey, choice);
-      setTurn(choice);
-      setSaveFailed(false);
+      localStorage.setItem(saveKey, choice)
+      setTurn(choice)
+      setSaveFailed(false)
     } catch {
-      setSaveFailed(true);
+      setSaveFailed(true)
     }
   }
 
   return (
-    <section className="rounded-xl border border-white/25 bg-[#171717] p-4 text-white" aria-labelledby="club-scoreboard">
-      <h3 id="club-scoreboard" className="mb-2 text-xl font-bold">The club raffle</h3>
+    <section
+      className="rounded-xl border border-white/25 bg-[#171717] p-4 text-white"
+      aria-labelledby="club-scoreboard"
+    >
+      <h3 id="club-scoreboard" className="mb-2 text-xl font-bold">
+        The club raffle
+      </h3>
       {turn ? (
         <>
-          <p role="status" className="border-l-4 border-[#ff7859] pl-3">{turns[turn].result}</p>
+          <p role="status" className="border-l-4 border-[#ff7859] pl-3">
+            {turns[turn].result}
+          </p>
           <RaffleAppeal />
         </>
       ) : (
         <>
-          <p className="mb-3">Two tickets claim the same prize. The printer has one roll left.</p>
+          <p className="mb-3">
+            Two tickets claim the same prize. The printer has one roll left.
+          </p>
           <dl className="mb-4 rounded-lg bg-[#262626] p-3">
             <dt className="text-sm font-bold text-[#ffb5a4]">Next up</dt>
-            <dd>The club secretary prints the winner as soon as you hand her the roll.</dd>
+            <dd>
+              The club secretary prints the winner as soon as you hand her the
+              roll.
+            </dd>
           </dl>
           <div className="grid gap-2 sm:grid-cols-2">
             {(Object.keys(turns) as Turn[]).map(choice => (
@@ -67,9 +81,13 @@ export default function ClubScoreboard() {
               </button>
             ))}
           </div>
-          {saveFailed && <p role="alert" className="mt-3">Could not save your turn. Try again when storage is available.</p>}
+          {saveFailed && (
+            <p role="alert" className="mt-3">
+              Could not save your turn. Try again when storage is available.
+            </p>
+          )}
         </>
       )}
     </section>
-  );
+  )
 }

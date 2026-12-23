@@ -13,18 +13,15 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'src/test/',
-      ],
+      exclude: ['node_modules/', 'src/test/'],
     },
     deps: {
       optimizer: {
-        web: {
-          include: ['@testing-library/react']
-        }
-      }
+        client: {
+          include: ['@testing-library/react'],
+        },
+      },
     },
-    testTimeout: 10000
+    testTimeout: 10000,
   },
-}) 
+})

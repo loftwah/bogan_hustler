@@ -9,7 +9,7 @@ import {
   faCapsules,
   faHistory,
 } from '@fortawesome/free-solid-svg-icons'
-import { locationsByRegion } from './MapScreen'
+import { locationsByRegion } from '../store/regions'
 type DrugName = keyof typeof itemData
 
 const DRUG_MAPPINGS: Partial<Record<DrugName, string>> = {
@@ -121,7 +121,7 @@ const getLocationDetails = (
 ): LocationStory & { region: string } => {
   // Find the region that contains this location
   const region =
-    Object.entries(locationsByRegion).find(([_, locations]) =>
+    Object.entries(locationsByRegion).find(([, locations]) =>
       locations.includes(location)
     )?.[0] || 'Unknown Region'
 

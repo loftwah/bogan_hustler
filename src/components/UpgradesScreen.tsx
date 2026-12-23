@@ -17,7 +17,8 @@ export default function UpgradesScreen() {
     <section className="pb-24 space-y-3">
       <h2 className="text-xl font-bold">The swap meet</h2>
       <p>
-        Gear lasts the whole run. It helps your rank, but spending leaves less cash for trades.
+        Gear lasts the whole run. It helps your rank, but spending leaves less
+        cash for trades.
       </p>
       {categories.map(k => {
         const next = nextAsset(p, k)

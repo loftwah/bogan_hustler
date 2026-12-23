@@ -1,249 +1,258 @@
-import { useState, useEffect, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faPlay, 
-  faPause, 
-  faForward, 
+import { useState, useEffect, useRef } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import {
+  faPlay,
+  faPause,
+  faForward,
   faBackward,
   faVolumeUp,
   faVolumeMute,
   faShuffle,
-  faRepeat
-} from '@fortawesome/free-solid-svg-icons';
+  faRepeat,
+} from '@fortawesome/free-solid-svg-icons'
 
 interface Track {
-  title: string;
-  file: string;
+  title: string
+  file: string
 }
 
 const TRACKS: Track[] = [
-  { title: "Bogan Hustler", file: "./themesong.mp3" },
-  { title: "Shadows in the Scrub", file: "./Shadows in the Scrub.mp3" },
-  { title: "Hustler's Last Run", file: "./Hustlers Last Run.mp3" },
-  { title: "Junkie's Jig", file: "./Junkies Jig.mp3" },
-  { title: "Phantom Love", file: "./Phantom Love.mp3" },
-  { title: "Dust of the Damned", file: "./Dust of the Damned.mp3" },
-  { title: "Grave of the Outcast", file: "./Grave of the Outcast.mp3" },
-  { title: "Wraith of the Wastes", file: "./Wraith of the Wastes.mp3" },
-];
+  { title: 'Bogan Hustler', file: './themesong.mp3' },
+  { title: 'Shadows in the Scrub', file: './Shadows in the Scrub.mp3' },
+  { title: "Hustler's Last Run", file: './Hustlers Last Run.mp3' },
+  { title: "Junkie's Jig", file: './Junkies Jig.mp3' },
+  { title: 'Phantom Love', file: './Phantom Love.mp3' },
+  { title: 'Dust of the Damned', file: './Dust of the Damned.mp3' },
+  { title: 'Grave of the Outcast', file: './Grave of the Outcast.mp3' },
+  { title: 'Wraith of the Wastes', file: './Wraith of the Wastes.mp3' },
+]
+
+function saved(key: string) {
+  try {
+    return localStorage.getItem('boganHustler' + key)
+  } catch {
+    return null
+  }
+}
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    return
+  }
+}
 
 export const AudioPlayer = () => {
-  const audioRef = useRef(new Audio());
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [isMuted, setIsMuted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [playbackMode, setPlaybackMode] = useState<'normal' | 'shuffle' | 'repeat'>('normal');
-
-  // Load saved state from localStorage on component mount
-  useEffect(() => {
-    // Load saved track index
-    const savedTrackIndex = localStorage.getItem('boganHustlerCurrentTrack');
-    if (savedTrackIndex) {
-      setCurrentTrackIndex(parseInt(savedTrackIndex, 10));
-    }
-
-    // Load saved volume
-    const savedVolume = localStorage.getItem('boganHustlerVolume');
-    if (savedVolume) {
-      setVolume(parseFloat(savedVolume));
-    }
-
-    // Load saved playback mode
-    const savedPlaybackMode = localStorage.getItem('boganHustlerPlaybackMode');
-    if (savedPlaybackMode && ['normal', 'shuffle', 'repeat'].includes(savedPlaybackMode)) {
-      setPlaybackMode(savedPlaybackMode as 'normal' | 'shuffle' | 'repeat');
-    }
-
-    console.log('Current environment:', {
-      hostname: window.location.hostname,
-      pathname: window.location.pathname,
-      href: window.location.href
-    });
-    console.log('Available tracks:', TRACKS);
-  }, []);
+  const [player] = useState(() => new Audio())
+  const audioRef = useRef(player)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [currentTrackIndex, setCurrentTrackIndex] = useState(() => {
+    const i = Number(saved('CurrentTrack'))
+    return Number.isInteger(i) && TRACKS[i] ? i : 0
+  })
+  const [volume, setVolume] = useState(() => {
+    const v = Number(saved('Volume') ?? 1)
+    return v >= 0 && v <= 1 ? v : 1
+  })
+  const [isMuted, setIsMuted] = useState(() => saved('Muted') === 'true')
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [playbackMode, setPlaybackMode] = useState<
+    'normal' | 'shuffle' | 'repeat'
+  >(() => {
+    const mode = saved('PlaybackMode')
+    return mode === 'repeat' || mode === 'shuffle' ? mode : 'normal'
+  })
 
   useEffect(() => {
-    const loadAudio = async () => {
-      try {
-        let basePath = '';
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-          basePath = '/';
-        } else if (window.location.hostname === 'loftwah.github.io') {
-          basePath = '/bogan_hustler/';
-        } else {
-          basePath = './';
-        }
-
-        const trackPath = TRACKS[currentTrackIndex].file.replace('./', '');
-        audioRef.current.src = `${basePath}${trackPath}`;
-        
-        console.log('Loading audio from:', audioRef.current.src);
-        
-        // Set loop property based on repeat mode
-        audioRef.current.loop = playbackMode === 'repeat';
-        audioRef.current.volume = volume;
-        
-        if (isPlaying) {
-          await audioRef.current.play();
-        }
-      } catch (err) {
-        console.error('Failed to load audio:', err, {
-          hostname: window.location.hostname,
-          audioSrc: audioRef.current.src,
-          trackIndex: currentTrackIndex
-        });
-        setIsPlaying(false);
+    const audio = audioRef.current
+    const base =
+      window.location.hostname === 'loftwah.github.io'
+        ? '/bogan_hustler/'
+        : ['localhost', '127.0.0.1'].includes(window.location.hostname)
+          ? '/'
+          : './'
+    const track = TRACKS[currentTrackIndex].file
+    const resume = saved('Bookmark')?.split('|')
+    const seconds = Number(resume?.[1])
+    let ready = false
+    let last = -1
+    function restore() {
+      if (ready || !Number.isFinite(audio.duration) || audio.duration <= 0)
+        return
+      ready = true
+      if (
+        resume?.[0] === track &&
+        seconds > 0 &&
+        seconds < audio.duration - 1
+      ) {
+        audio.currentTime = seconds
+        setCurrentTime(seconds)
       }
-    };
-
-    loadAudio();
-  }, [currentTrackIndex, isPlaying, playbackMode, volume]);
-
-  useEffect(() => {
-    if (isPlaying) {
-      playAudio();
     }
-    localStorage.setItem('boganHustlerCurrentTrack', String(currentTrackIndex));
-  }, [currentTrackIndex]);
+    function bookmark() {
+      if (!ready) return
+      const position = audio.ended ? 0 : Math.floor(audio.currentTime)
+      if (!Number.isFinite(position) || last === position) return
+      last = position
+      remember('boganHustlerBookmark', track + '|' + position)
+    }
+    audio.addEventListener('loadedmetadata', restore)
+    audio.addEventListener('seeked', bookmark)
+    audio.addEventListener('pause', bookmark)
+    window.addEventListener('pagehide', bookmark)
+    audio.src = base + track.replace('./', '')
+    remember('boganHustlerCurrentTrack', String(currentTrackIndex))
+    return () => {
+      bookmark()
+      window.removeEventListener('pagehide', bookmark)
+      audio.removeEventListener('loadedmetadata', restore)
+      audio.removeEventListener('seeked', bookmark)
+      audio.removeEventListener('pause', bookmark)
+      audio.pause()
+    }
+  }, [currentTrackIndex])
 
   useEffect(() => {
-    audioRef.current.volume = isMuted ? 0 : volume;
-    localStorage.setItem('boganHustlerVolume', String(volume));
-  }, [volume, isMuted]);
+    if (!isPlaying) return
+    let current = true
+    audioRef.current.play().catch(error => {
+      if (current) console.error('Audio playback failed:', error)
+      if (current) setIsPlaying(false)
+    })
+    return () => {
+      current = false
+    }
+  }, [currentTrackIndex, isPlaying])
+
+  useEffect(() => {
+    remember('boganHustlerMuted', String(isMuted))
+    audioRef.current.volume = isMuted ? 0 : volume
+    remember('boganHustlerVolume', String(volume))
+  }, [volume, isMuted])
 
   // Save playback mode to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem('boganHustlerPlaybackMode', playbackMode);
+    remember('boganHustlerPlaybackMode', playbackMode)
     // Update loop property when playback mode changes
-    audioRef.current.loop = playbackMode === 'repeat';
-  }, [playbackMode]);
+    audioRef.current.loop = playbackMode === 'repeat'
+  }, [playbackMode])
 
   useEffect(() => {
+    const audio = audioRef.current
     const timeUpdateHandler = () => {
-      setCurrentTime(audioRef.current.currentTime);
-      setDuration(audioRef.current.duration);
-    };
+      setCurrentTime(audioRef.current.currentTime)
+      setDuration(audioRef.current.duration)
+    }
 
-    audioRef.current.addEventListener('timeupdate', timeUpdateHandler);
-    audioRef.current.addEventListener('loadedmetadata', timeUpdateHandler);
+    audio.addEventListener('timeupdate', timeUpdateHandler)
+    audio.addEventListener('loadedmetadata', timeUpdateHandler)
 
     return () => {
-      audioRef.current.removeEventListener('timeupdate', timeUpdateHandler);
-      audioRef.current.removeEventListener('loadedmetadata', timeUpdateHandler);
-    };
-  }, []);
+      audio.removeEventListener('timeupdate', timeUpdateHandler)
+      audio.removeEventListener('loadedmetadata', timeUpdateHandler)
+    }
+  }, [])
 
   useEffect(() => {
+    const audio = audioRef.current
     const handleTrackEnd = () => {
       // For repeat mode, we rely on the audio element's loop property
       // which is set in the loadAudio function
       if (playbackMode === 'repeat') {
-        return;
+        return
       }
-      
+
       if (playbackMode === 'shuffle') {
-        let nextIndex;
+        let nextIndex
         if (TRACKS.length > 1) {
           do {
-            nextIndex = Math.floor(Math.random() * TRACKS.length);
-          } while (nextIndex === currentTrackIndex);
+            nextIndex = Math.floor(Math.random() * TRACKS.length)
+          } while (nextIndex === currentTrackIndex)
         } else {
-          nextIndex = 0;
+          nextIndex = 0
         }
-        
-        setCurrentTrackIndex(nextIndex);
+
+        setCurrentTrackIndex(nextIndex)
       } else {
         // Normal mode - play next track in sequence
-        setCurrentTrackIndex((prev) => (prev + 1) % TRACKS.length);
+        setCurrentTrackIndex(prev => (prev + 1) % TRACKS.length)
       }
-    };
-
-    audioRef.current.addEventListener('ended', handleTrackEnd);
-    
-    return () => {
-      audioRef.current.removeEventListener('ended', handleTrackEnd);
-    };
-  }, [currentTrackIndex, playbackMode]);
-
-  const playAudio = async () => {
-    try {
-      await audioRef.current.play();
-      setIsPlaying(true);
-    } catch (err) {
-      console.error('Audio playback failed:', err);
-      setIsPlaying(false);
     }
-  };
+
+    audio.addEventListener('ended', handleTrackEnd)
+
+    return () => {
+      audio.removeEventListener('ended', handleTrackEnd)
+    }
+  }, [currentTrackIndex, playbackMode])
 
   const togglePlay = () => {
     if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
+      audioRef.current.pause()
+      setIsPlaying(false)
     } else {
-      playAudio();
+      setIsPlaying(true)
     }
-    localStorage.setItem('boganHustlerAudioPlaying', String(!isPlaying));
-  };
+    remember('boganHustlerAudioPlaying', String(!isPlaying))
+  }
 
   const nextTrack = () => {
     if (playbackMode === 'shuffle') {
       // Get random track that's not the current one
-      let nextIndex;
+      let nextIndex
       if (TRACKS.length > 1) {
         do {
-          nextIndex = Math.floor(Math.random() * TRACKS.length);
-        } while (nextIndex === currentTrackIndex);
+          nextIndex = Math.floor(Math.random() * TRACKS.length)
+        } while (nextIndex === currentTrackIndex)
       } else {
-        nextIndex = 0;
+        nextIndex = 0
       }
-      setCurrentTrackIndex(nextIndex);
+      setCurrentTrackIndex(nextIndex)
     } else {
-      setCurrentTrackIndex((prev) => (prev + 1) % TRACKS.length);
+      setCurrentTrackIndex(prev => (prev + 1) % TRACKS.length)
     }
-  };
+  }
 
   const previousTrack = () => {
     if (playbackMode === 'shuffle') {
       // Get random track that's not the current one
-      let prevIndex;
+      let prevIndex
       if (TRACKS.length > 1) {
         do {
-          prevIndex = Math.floor(Math.random() * TRACKS.length);
-        } while (prevIndex === currentTrackIndex);
+          prevIndex = Math.floor(Math.random() * TRACKS.length)
+        } while (prevIndex === currentTrackIndex)
       } else {
-        prevIndex = 0;
+        prevIndex = 0
       }
-      setCurrentTrackIndex(prevIndex);
+      setCurrentTrackIndex(prevIndex)
     } else {
-      setCurrentTrackIndex((prev) => (prev - 1 + TRACKS.length) % TRACKS.length);
+      setCurrentTrackIndex(prev => (prev - 1 + TRACKS.length) % TRACKS.length)
     }
-  };
+  }
 
   const toggleMute = () => {
-    setIsMuted(!isMuted);
-  };
+    setIsMuted(!isMuted)
+  }
 
   const toggleShuffle = () => {
-    const newMode = playbackMode === 'shuffle' ? 'normal' : 'shuffle';
-    setPlaybackMode(newMode);
-  };
+    const newMode = playbackMode === 'shuffle' ? 'normal' : 'shuffle'
+    setPlaybackMode(newMode)
+  }
 
   const toggleRepeat = () => {
-    const newMode = playbackMode === 'repeat' ? 'normal' : 'repeat';
-    setPlaybackMode(newMode);
-  };
+    const newMode = playbackMode === 'repeat' ? 'normal' : 'repeat'
+    setPlaybackMode(newMode)
+  }
 
   const formatTime = (time: number) => {
-    if (!time) return '0:00';
-    const minutes = Math.floor(time / 60);
-    const seconds = Math.floor(time % 60);
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  };
+    if (!time) return '0:00'
+    const minutes = Math.floor(time / 60)
+    const seconds = Math.floor(time % 60)
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`
+  }
 
-  const trackLength = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const trackLength = Number.isFinite(duration) && duration > 0 ? duration : 0
   return (
     <div className="flex flex-col gap-2 bg-surface/50 rounded-lg p-2 text-sm w-full xs:w-auto">
       <p className="text-xs text-center truncate px-1">
@@ -263,7 +272,7 @@ export const AudioPlayer = () => {
           <button
             onClick={togglePlay}
             className="btn btn-primary btn-sm xs:btn-xs"
-            aria-label={isPlaying ? "Pause" : "Play"}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             <FontAwesomeIcon icon={isPlaying ? faPause : faPlay} />
           </button>
@@ -279,7 +288,9 @@ export const AudioPlayer = () => {
 
         <div className="flex-1 min-w-0 w-full px-2">
           <div className="flex items-center gap-1 text-xs text-text/70">
-            <span className="w-8 text-right text-[10px]">{formatTime(currentTime)}</span>
+            <span className="w-8 text-right text-[10px]">
+              {formatTime(currentTime)}
+            </span>
             <input
               aria-label="Track position"
               aria-valuetext={formatTime(currentTime)}
@@ -291,12 +302,14 @@ export const AudioPlayer = () => {
               value={Math.min(trackLength, Math.round(currentTime))}
               disabled={!trackLength}
               onChange={e => {
-                const value = Number(e.target.value);
-                audioRef.current.currentTime = value;
-                setCurrentTime(value);
+                const value = Number(e.target.value)
+                audioRef.current.currentTime = value
+                setCurrentTime(value)
               }}
             />
-            <span className="w-8 text-left text-[10px]">{formatTime(duration)}</span>
+            <span className="w-8 text-left text-[10px]">
+              {formatTime(duration)}
+            </span>
           </div>
         </div>
 
@@ -304,8 +317,10 @@ export const AudioPlayer = () => {
           <button
             onClick={toggleShuffle}
             className={`btn btn-ghost btn-sm xs:btn-xs ${playbackMode === 'shuffle' ? 'text-primary' : ''}`}
-            aria-label={playbackMode === 'shuffle' ? "Shuffle On" : "Shuffle Off"}
-            title={playbackMode === 'shuffle' ? "Shuffle On" : "Shuffle Off"}
+            aria-label={
+              playbackMode === 'shuffle' ? 'Shuffle On' : 'Shuffle Off'
+            }
+            title={playbackMode === 'shuffle' ? 'Shuffle On' : 'Shuffle Off'}
           >
             <FontAwesomeIcon icon={faShuffle} />
           </button>
@@ -313,8 +328,8 @@ export const AudioPlayer = () => {
           <button
             onClick={toggleRepeat}
             className={`btn btn-ghost btn-sm xs:btn-xs ${playbackMode === 'repeat' ? 'text-primary' : ''}`}
-            aria-label={playbackMode === 'repeat' ? "Repeat On" : "Repeat Off"}
-            title={playbackMode === 'repeat' ? "Repeat On" : "Repeat Off"}
+            aria-label={playbackMode === 'repeat' ? 'Repeat On' : 'Repeat Off'}
+            title={playbackMode === 'repeat' ? 'Repeat On' : 'Repeat Off'}
           >
             <FontAwesomeIcon icon={faRepeat} />
           </button>
@@ -322,8 +337,8 @@ export const AudioPlayer = () => {
           <button
             onClick={toggleMute}
             className="btn btn-ghost btn-sm xs:btn-xs"
-            aria-label={isMuted ? "Unmute" : "Mute"}
-            title={isMuted ? "Unmute" : "Mute"}
+            aria-label={isMuted ? 'Unmute' : 'Mute'}
+            title={isMuted ? 'Unmute' : 'Mute'}
           >
             <FontAwesomeIcon icon={isMuted ? faVolumeMute : faVolumeUp} />
           </button>
@@ -334,12 +349,12 @@ export const AudioPlayer = () => {
             max="1"
             step="0.1"
             value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
+            onChange={e => setVolume(Number(e.target.value))}
             className="w-16"
             aria-label="Volume control"
           />
         </div>
       </div>
     </div>
-  );
-}; 
+  )
+}

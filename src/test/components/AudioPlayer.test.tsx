@@ -1,34 +1,37 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
-import { AudioPlayer } from '../../components/AudioPlayer';
-import '@testing-library/jest-dom';
-import type { Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { AudioPlayer } from '../../components/AudioPlayer'
+import '@testing-library/jest-dom'
+import type { Mock } from 'vitest'
 
 describe('AudioPlayer', () => {
   // Mock Audio API with proper types
   let mockAudio: {
-    src: string;
-    play: Mock;
-    pause: Mock;
-    volume: number;
-    loop: boolean;
-    currentTime: number;
-    duration: number;
-    addEventListener: Mock;
-    removeEventListener: Mock;
-    _currentTime?: number; // Add this internal property for tracking currentTime
-  };
+    src: string
+    play: Mock
+    pause: Mock
+    volume: number
+    loop: boolean
+    currentTime: number
+    duration: number
+    addEventListener: Mock
+    removeEventListener: Mock
+    _currentTime?: number // Add this internal property for tracking currentTime
+  }
 
   function listener(event: string) {
-    const call = mockAudio.addEventListener.mock.calls.find(([name]) => name === event);
-    if (!call) throw new Error(`Missing audio listener for ${event}`);
-    return call[1];
+    const call = mockAudio.addEventListener.mock.calls
+      .slice()
+      .reverse()
+      .find(([name]) => name === event)
+    if (!call) throw new Error(`Missing audio listener for ${event}`)
+    return call[1]
   }
 
   beforeEach(() => {
     // Reset mocks and DOM
-    vi.clearAllMocks();
-    
+    vi.clearAllMocks()
+
     // Mock Audio constructor with proper types
     mockAudio = {
       src: '',
@@ -40,327 +43,341 @@ describe('AudioPlayer', () => {
       duration: 180, // 3 minutes
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    };
-    
+    }
+
     // Add a setter for currentTime to ensure it updates properly
     Object.defineProperty(mockAudio, 'currentTime', {
       get: vi.fn(() => mockAudio._currentTime || 0),
-      set: vi.fn((value) => { mockAudio._currentTime = value; }),
-      configurable: true
-    });
-    
-    vi.spyOn(window, 'Audio').mockImplementation(function () { return mockAudio as any; });
-    
+      set: vi.fn(value => {
+        mockAudio._currentTime = value
+      }),
+      configurable: true,
+    })
+
+    vi.spyOn(window, 'Audio').mockImplementation(function () {
+      return mockAudio as unknown as HTMLAudioElement
+    })
+
     // Mock localStorage
-    Storage.prototype.getItem = vi.fn();
-    Storage.prototype.setItem = vi.fn();
-  });
+    Storage.prototype.getItem = vi.fn()
+    Storage.prototype.setItem = vi.fn()
+  })
 
   afterEach(() => {
-    vi.restoreAllMocks();
-  });
+    vi.restoreAllMocks()
+  })
 
   describe('Audio path handling', () => {
     it('uses correct path for production domain', () => {
       // Mock hostname
       Object.defineProperty(window, 'location', {
         value: { hostname: 'boganhustler.deanlofts.xyz' },
-        writable: true
-      });
+        writable: true,
+      })
 
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Check if the audio src is set correctly for production
-      expect(mockAudio.src).toBe('./themesong.mp3');
-    });
+      expect(mockAudio.src).toBe('./themesong.mp3')
+    })
 
     it('uses correct path for GitHub Pages', () => {
       // Mock hostname
       Object.defineProperty(window, 'location', {
         value: { hostname: 'loftwah.github.io' },
-        writable: true
-      });
+        writable: true,
+      })
 
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Check if the audio src is set correctly for GitHub Pages
-      expect(mockAudio.src).toBe('/bogan_hustler/themesong.mp3');
-    });
-  });
+      expect(mockAudio.src).toBe('/bogan_hustler/themesong.mp3')
+    })
+  })
 
   describe('Playback controls', () => {
     it('toggles play/pause when button is clicked', async () => {
-      render(<AudioPlayer />);
-      
-      const playButton = screen.getByLabelText('Play');
-      
+      render(<AudioPlayer />)
+
+      const playButton = screen.getByLabelText('Play')
+
       // Click play and wait for state update
       await act(async () => {
-        fireEvent.click(playButton);
-        // Wait for the async play operation
-        await mockAudio.play();
-      });
-      
-      expect(mockAudio.play).toHaveBeenCalled();
-      expect(screen.getByLabelText('Pause')).toBeInTheDocument();
-      
+        fireEvent.click(playButton)
+      })
+
+      expect(mockAudio.play).toHaveBeenCalled()
+      expect(screen.getByLabelText('Pause')).toBeInTheDocument()
+
       // Click pause and wait for state update
       await act(async () => {
-        fireEvent.click(screen.getByLabelText('Pause'));
-      });
-      
-      expect(mockAudio.pause).toHaveBeenCalled();
-      expect(screen.getByLabelText('Play')).toBeInTheDocument();
-    });
+        fireEvent.click(screen.getByLabelText('Pause'))
+      })
+
+      expect(mockAudio.pause).toHaveBeenCalled()
+      expect(screen.getByLabelText('Play')).toBeInTheDocument()
+    })
 
     it('changes track when next/previous buttons are clicked', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Initial track should be "Bogan Hustler"
-      expect(screen.getByText('Bogan Hustler')).toBeInTheDocument();
-      
+      expect(screen.getByText('Bogan Hustler')).toBeInTheDocument()
+
       // Click next
-      fireEvent.click(screen.getByLabelText('Next track'));
-      expect(screen.getByText('Shadows in the Scrub')).toBeInTheDocument();
-      
+      fireEvent.click(screen.getByLabelText('Next track'))
+      expect(screen.getByText('Shadows in the Scrub')).toBeInTheDocument()
+
       // Click previous
-      fireEvent.click(screen.getByLabelText('Previous track'));
-      expect(screen.getByText('Bogan Hustler')).toBeInTheDocument();
-    });
+      fireEvent.click(screen.getByLabelText('Previous track'))
+      expect(screen.getByText('Bogan Hustler')).toBeInTheDocument()
+    })
 
     it('displays current time and duration', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Simulate timeupdate event
-      const timeUpdateHandler = listener('timeupdate');
-      
+      const timeUpdateHandler = listener('timeupdate')
+
       act(() => {
-        mockAudio.currentTime = 65; // 1:05
-        timeUpdateHandler();
-      });
-      
-      expect(screen.getByText('1:05')).toBeInTheDocument();
-      expect(screen.getByText('3:00')).toBeInTheDocument();
-    });
+        mockAudio.currentTime = 65 // 1:05
+        timeUpdateHandler()
+      })
+
+      expect(screen.getByText('1:05')).toBeInTheDocument()
+      expect(screen.getByText('3:00')).toBeInTheDocument()
+    })
 
     it('keeps the seek slider in sync with playback', () => {
-      render(<AudioPlayer />);
-      
-      const timeUpdateHandler = listener('timeupdate');
-      
+      render(<AudioPlayer />)
+
+      const timeUpdateHandler = listener('timeupdate')
+
       act(() => {
-        mockAudio.currentTime = 90; // Half way through
-        timeUpdateHandler();
-      });
-      
-      const position = screen.getByRole('slider', { name: 'Track position' });
-      expect(position).toHaveValue('90');
-      expect(position).toHaveAttribute('max', '180');
-      expect(position).toHaveAttribute('aria-valuetext', '1:30');
-    });
+        mockAudio.currentTime = 90 // Half way through
+        timeUpdateHandler()
+      })
+
+      const position = screen.getByRole('slider', { name: 'Track position' })
+      expect(position).toHaveValue('90')
+      expect(position).toHaveAttribute('max', '180')
+      expect(position).toHaveAttribute('aria-valuetext', '1:30')
+    })
 
     it('handles audio metadata loading', () => {
-      render(<AudioPlayer />);
-      
-      const metadataHandler = listener('loadedmetadata');
-      
+      render(<AudioPlayer />)
+
+      const metadataHandler = listener('loadedmetadata')
+
       act(() => {
-        mockAudio.duration = 240; // 4 minutes
-        metadataHandler();
-      });
-      
-      expect(screen.getByText('4:00')).toBeInTheDocument();
-    });
-  });
+        mockAudio.duration = 240 // 4 minutes
+        metadataHandler()
+      })
+
+      expect(screen.getByText('4:00')).toBeInTheDocument()
+    })
+  })
 
   describe('Volume controls', () => {
     it('adjusts volume when slider is changed', () => {
-      render(<AudioPlayer />);
-      
-      const volumeSlider = screen.getByLabelText('Volume control');
-      fireEvent.change(volumeSlider, { target: { value: '0.5' } });
-      
-      expect(mockAudio.volume).toBe(0.5);
-    });
+      render(<AudioPlayer />)
+
+      const volumeSlider = screen.getByLabelText('Volume control')
+      fireEvent.change(volumeSlider, { target: { value: '0.5' } })
+
+      expect(mockAudio.volume).toBe(0.5)
+    })
 
     it('toggles mute when mute button is clicked', () => {
-      render(<AudioPlayer />);
-      
-      const muteButton = screen.getByLabelText('Mute');
-      fireEvent.click(muteButton);
-      
-      expect(mockAudio.volume).toBe(0);
-      expect(screen.getByLabelText('Unmute')).toBeInTheDocument();
-    });
-  });
+      render(<AudioPlayer />)
+
+      const muteButton = screen.getByLabelText('Mute')
+      fireEvent.click(muteButton)
+
+      expect(mockAudio.volume).toBe(0)
+      expect(screen.getByLabelText('Unmute')).toBeInTheDocument()
+    })
+  })
 
   describe('Playback modes', () => {
     it('toggles repeat mode when repeat button is clicked', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Default mode should be 'normal'
-      expect(mockAudio.loop).toBe(false);
-      
+      expect(mockAudio.loop).toBe(false)
+
       // Click repeat button
-      fireEvent.click(screen.getByLabelText('Repeat Off'));
-      
+      fireEvent.click(screen.getByLabelText('Repeat Off'))
+
       // Should be in repeat mode now
-      expect(mockAudio.loop).toBe(true);
-      expect(screen.getByLabelText('Repeat On')).toBeInTheDocument();
-      
+      expect(mockAudio.loop).toBe(true)
+      expect(screen.getByLabelText('Repeat On')).toBeInTheDocument()
+
       // Click repeat button again
-      fireEvent.click(screen.getByLabelText('Repeat On'));
-      
+      fireEvent.click(screen.getByLabelText('Repeat On'))
+
       // Should be back in normal mode
-      expect(mockAudio.loop).toBe(false);
-      expect(screen.getByLabelText('Repeat Off')).toBeInTheDocument();
-    });
-    
+      expect(mockAudio.loop).toBe(false)
+      expect(screen.getByLabelText('Repeat Off')).toBeInTheDocument()
+    })
+
     it('toggles shuffle mode when shuffle button is clicked', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Click shuffle button to enable shuffle
-      fireEvent.click(screen.getByLabelText('Shuffle Off'));
-      
+      fireEvent.click(screen.getByLabelText('Shuffle Off'))
+
       // Verify shuffle button indicates shuffle is on
-      expect(screen.getByLabelText('Shuffle On')).toBeInTheDocument();
-      
+      expect(screen.getByLabelText('Shuffle On')).toBeInTheDocument()
+
       // Click next track button to test shuffle
-      const nextButton = screen.getByLabelText('Next track');
-      fireEvent.click(nextButton);
-      
+      const nextButton = screen.getByLabelText('Next track')
+      fireEvent.click(nextButton)
+
       // Can't directly test randomness, but we can verify localStorage was updated
-      expect(localStorage.setItem).toHaveBeenCalledWith('boganHustlerPlaybackMode', 'shuffle');
-      
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        'boganHustlerPlaybackMode',
+        'shuffle'
+      )
+
       // Click shuffle button to disable shuffle
-      fireEvent.click(screen.getByLabelText('Shuffle On'));
-      
+      fireEvent.click(screen.getByLabelText('Shuffle On'))
+
       // Verify shuffle is off
-      expect(screen.getByLabelText('Shuffle Off')).toBeInTheDocument();
-      expect(localStorage.setItem).toHaveBeenCalledWith('boganHustlerPlaybackMode', 'normal');
-    });
-    
+      expect(screen.getByLabelText('Shuffle Off')).toBeInTheDocument()
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        'boganHustlerPlaybackMode',
+        'normal'
+      )
+    })
+
     it('handles track end according to playback mode', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Get the track end handler
-      const endHandler = listener('ended');
-      
+      const endHandler = listener('ended')
+
       // Test normal mode (should move to next track)
       act(() => {
-        endHandler();
-      });
-      
+        endHandler()
+      })
+
       // Should now be on second track
-      expect(screen.getByText('Shadows in the Scrub')).toBeInTheDocument();
-      
+      expect(screen.getByText('Shadows in the Scrub')).toBeInTheDocument()
+
       // Enable repeat mode
-      fireEvent.click(screen.getByLabelText('Repeat Off'));
-      
+      fireEvent.click(screen.getByLabelText('Repeat Off'))
+
       // In repeat mode, the track end handler does nothing
       // because the audio element handles looping
-      expect(mockAudio.loop).toBe(true);
-    });
-  });
+      expect(mockAudio.loop).toBe(true)
+    })
+  })
 
   describe('Progress bar seeking', () => {
     it('can seek using the native range input', () => {
-      render(<AudioPlayer />);
-      act(() => listener('timeupdate')());
-      const position = screen.getByRole('slider', {name:'Track position'});
-      fireEvent.change(position, {target:{value:'72'}});
-      expect(mockAudio.currentTime).toBe(72);
-      expect(position).toHaveAttribute('aria-valuetext','1:12');
-    });
-  });
+      render(<AudioPlayer />)
+      act(() => listener('timeupdate')())
+      const position = screen.getByRole('slider', { name: 'Track position' })
+      fireEvent.change(position, { target: { value: '72' } })
+      expect(mockAudio.currentTime).toBe(72)
+      expect(position).toHaveAttribute('aria-valuetext', '1:12')
+    })
+  })
 
   describe('LocalStorage persistence', () => {
     it('saves current track to localStorage', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Change to next track
-      fireEvent.click(screen.getByLabelText('Next track'));
-      
+      fireEvent.click(screen.getByLabelText('Next track'))
+
       // Check if localStorage was updated
-      expect(localStorage.setItem).toHaveBeenCalledWith('boganHustlerCurrentTrack', '1');
-    });
-    
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        'boganHustlerCurrentTrack',
+        '1'
+      )
+    })
+
     it('saves volume to localStorage', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Change volume
-      const volumeSlider = screen.getByLabelText('Volume control');
-      fireEvent.change(volumeSlider, { target: { value: '0.7' } });
-      
+      const volumeSlider = screen.getByLabelText('Volume control')
+      fireEvent.change(volumeSlider, { target: { value: '0.7' } })
+
       // Check if localStorage was updated
-      expect(localStorage.setItem).toHaveBeenCalledWith('boganHustlerVolume', '0.7');
-    });
-    
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        'boganHustlerVolume',
+        '0.7'
+      )
+    })
+
     it('saves playback mode to localStorage', () => {
-      render(<AudioPlayer />);
-      
+      render(<AudioPlayer />)
+
       // Enable shuffle mode
-      fireEvent.click(screen.getByLabelText('Shuffle Off'));
-      
+      fireEvent.click(screen.getByLabelText('Shuffle Off'))
+
       // Check if localStorage was updated
-      expect(localStorage.setItem).toHaveBeenCalledWith('boganHustlerPlaybackMode', 'shuffle');
-      
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        'boganHustlerPlaybackMode',
+        'shuffle'
+      )
+
       // Change to repeat mode
-      fireEvent.click(screen.getByLabelText('Shuffle On'));
-      fireEvent.click(screen.getByLabelText('Repeat Off'));
-      
+      fireEvent.click(screen.getByLabelText('Shuffle On'))
+      fireEvent.click(screen.getByLabelText('Repeat Off'))
+
       // Check if localStorage was updated
-      expect(localStorage.setItem).toHaveBeenCalledWith('boganHustlerPlaybackMode', 'repeat');
-    });
-    
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        'boganHustlerPlaybackMode',
+        'repeat'
+      )
+    })
+
     it('loads saved state from localStorage on init', () => {
       // Mock localStorage.getItem to return saved values
-      (localStorage.getItem as Mock).mockImplementation((key) => {
-        if (key === 'boganHustlerCurrentTrack') return '2';
-        if (key === 'boganHustlerVolume') return '0.6';
-        if (key === 'boganHustlerPlaybackMode') return 'repeat';
-        return null;
-      });
-      
-      render(<AudioPlayer />);
-      
+      ;(localStorage.getItem as Mock).mockImplementation(key => {
+        if (key === 'boganHustlerCurrentTrack') return '2'
+        if (key === 'boganHustlerVolume') return '0.6'
+        if (key === 'boganHustlerPlaybackMode') return 'repeat'
+        return null
+      })
+
+      render(<AudioPlayer />)
+
       // Verify saved track is loaded
-      expect(screen.getByText("Hustler's Last Run")).toBeInTheDocument();
-      
+      expect(screen.getByText("Hustler's Last Run")).toBeInTheDocument()
+
       // Verify saved volume is loaded
-      expect(mockAudio.volume).toBe(0.6);
-      
+      expect(mockAudio.volume).toBe(0.6)
+
       // Verify saved playback mode is loaded
-      expect(mockAudio.loop).toBe(true);
-      expect(screen.getByLabelText('Repeat On')).toBeInTheDocument();
-    });
-  });
+      expect(mockAudio.loop).toBe(true)
+      expect(screen.getByLabelText('Repeat On')).toBeInTheDocument()
+    })
+  })
 
   describe('Error handling', () => {
     it('handles audio loading errors gracefully', async () => {
-      const error = new Error('Audio failed');
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      
+      const error = new Error('Audio failed')
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
       // Make audio.play() fail
-      mockAudio.play = vi.fn().mockRejectedValueOnce(error);
-      
-      render(<AudioPlayer />);
-      
+      mockAudio.play = vi.fn().mockRejectedValueOnce(error)
+
+      render(<AudioPlayer />)
+
       // Click play and wait for error to be handled
       await act(async () => {
-        fireEvent.click(screen.getByLabelText('Play'));
-        // Wait for the promise to reject
-        try {
-          await mockAudio.play();
-        } catch {
-          // Expected error
-        }
-      });
-      
-      expect(consoleSpy).toHaveBeenCalledWith('Audio playback failed:', error);
-      expect(screen.getByLabelText('Play')).toBeInTheDocument();
-      
-      consoleSpy.mockRestore();
-    });
-  });
-}); 
+        fireEvent.click(screen.getByLabelText('Play'))
+      })
+
+      expect(consoleSpy).toHaveBeenCalledWith('Audio playback failed:', error)
+      expect(screen.getByLabelText('Play')).toBeInTheDocument()
+
+      consoleSpy.mockRestore()
+    })
+  })
+})

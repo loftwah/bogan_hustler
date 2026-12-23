@@ -42,23 +42,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
-    <!-- Add PWA check -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          const swUrl = window.location.hostname === 'boganhustler.deanlofts.xyz' 
-            ? './sw.js'
-            : '/bogan_hustler/sw.js';
-          
-          navigator.serviceWorker.register(swUrl)
-            .then(registration => {
-              console.log('ServiceWorker registration successful');
-            })
-            .catch(err => {
-              console.log('ServiceWorker registration failed: ', err);
-            });
-        });
-      }
-    </script>
   </body>
 </html>

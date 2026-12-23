@@ -8,6 +8,6 @@ export const GAME_CONSTANTS = {
   UPGRADE_COSTS: {
     INVENTORY: 500,
     POLICE_EVASION: 1000,
-    MARKET_INTEL: 750
-  }
-} as const; 
+    MARKET_INTEL: 750,
+  },
+} as const

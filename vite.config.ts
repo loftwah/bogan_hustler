@@ -21,43 +21,33 @@ export default defineConfig({
         'Phantom Love.mp3',
         'Shadows in the Scrub.mp3',
         'Wraith of the Wastes.mp3',
-        'siren.mp3'
+        'siren.mp3',
       ],
-      workbox: {
-        // Configure workbox to handle audio files
-        runtimeCaching: [{
-          urlPattern: /\.mp3$/,
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'audio-cache',
-            expiration: {
-              maxEntries: 20,
-              maxAgeSeconds: 7 * 24 * 60 * 60 // 1 week
-            }
-          }
-        }]
-      },
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
       manifest: {
         name: 'Bogan Hustler',
         short_name: 'Bogan Hustler',
-        description: 'Build your underground empire in this Australian-themed trading game',
+        description:
+          'Build your underground empire in this Australian-themed trading game',
         theme_color: '#ff4500',
         start_url: './',
         icons: [
           {
             src: 'icon-192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
           },
           {
             src: 'icon-512.png',
             sizes: '512x512',
-            type: 'image/png'
-          }
-        ]
-      }
-    })
+            type: 'image/png',
+          },
+        ],
+      },
+    }),
   ],
   base: process.env.GITHUB_PAGES === 'true' ? '/bogan_hustler/' : '/',
-  assetsInclude: ['**/*.jpg', '**/*.png', '**/*.mp3']
+  assetsInclude: ['**/*.jpg', '**/*.png', '**/*.mp3'],
 })

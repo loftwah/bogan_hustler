@@ -14,42 +14,43 @@ vi.mock('react-redux', async () => {
   const actual = await vi.importActual('react-redux')
   return {
     ...actual,
-    useDispatch: () => vi.fn()
+    useDispatch: () => vi.fn(),
   }
 })
 
 // Mock store setup with realistic test data
-const createMockStore = () => configureStore({
-  reducer: {
-    market: marketReducer,
-    player: playerReducer,
-  },
-  preloadedState: {
-    market: {
-      prices: {
-        'Kings Cross': {
-          Ice: { price: 100, supply: 50, demand: 50 },
-          Weed: { price: 50, supply: 70, demand: 30 },
+const createMockStore = () =>
+  configureStore({
+    reducer: {
+      market: marketReducer,
+      player: playerReducer,
+    },
+    preloadedState: {
+      market: {
+        prices: {
+          'Kings Cross': {
+            Ice: { price: 100, supply: 50, demand: 50 },
+            Weed: { price: 50, supply: 70, demand: 30 },
+          },
         },
+        activeMarketEvent: null,
       },
-      activeMarketEvent: null
+      player: {
+        location: 'Kings Cross',
+        adultMode: true,
+        cash: 1000,
+        inventory: [{ name: 'Ice', quantity: 5 }],
+        inventorySpace: 20,
+        debt: 0,
+        currentDay: 1,
+        maxDays: 30,
+        debtInterest: 0.05,
+        marketIntel: 50,
+        policeEvasion: 0,
+        reputation: 0,
+      },
     },
-    player: {
-      location: 'Kings Cross',
-      adultMode: true,
-      cash: 1000,
-      inventory: [{ name: 'Ice', quantity: 5 }],
-      inventorySpace: 20,
-      debt: 0,
-      currentDay: 1,
-      maxDays: 30,
-      debtInterest: 0.05,
-      marketIntel: 50,
-      policeEvasion: 0,
-      reputation: 0,
-    },
-  },
-})
+  })
 
 describe('MarketScreen', () => {
   beforeEach(() => {
@@ -79,4 +80,4 @@ describe('MarketScreen', () => {
     expect(screen.getByText('Owned: 5')).toBeInTheDocument()
     expect(screen.getByText('Owned: 0')).toBeInTheDocument()
   })
-}) 
+})
