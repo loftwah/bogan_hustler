@@ -59,7 +59,7 @@ const playerSlice = createSlice({
       const { drug, quantity, price } = action.payload;
       
       // Add input validation
-      if (quantity <= 0 || price < 0) {
+      if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(price) || quantity <= 0 || price <= 0) {
         console.error('Invalid quantity or price');
         return;
       }
@@ -87,17 +87,20 @@ const playerSlice = createSlice({
       
       const existingItem = state.inventory.find((item: InventoryItem) => item.name === drug);
       if (existingItem) {
+        if (existingItem.averageCost !== undefined) {
+          existingItem.averageCost = (existingItem.averageCost * existingItem.quantity + totalCost) / (existingItem.quantity + intQuantity);
+        }
         existingItem.quantity += intQuantity;
       } else {
-        state.inventory.push({ name: drug, quantity: intQuantity } as InventoryItem);
+        state.inventory.push({ name: drug, quantity: intQuantity, averageCost: intPrice });
       }
     },
     sellDrug: (state, action: PayloadAction<{ drug: string; quantity: number; price: number }>) => {
       const { drug, quantity, price } = action.payload;
-      // Round quantity and price to ensure integers
-      const intQuantity = Math.round(quantity);
-      const intPrice = Math.round(price);
-      const totalEarned = intQuantity * intPrice;
+      if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(price) || quantity <= 0 || price <= 0) return;
+      const intQuantity = quantity;
+      const totalEarned = quantity * price;
+      if (!Number.isSafeInteger(state.cash + totalEarned)) return;
       
       const existingItem = state.inventory.find((item: InventoryItem) => item.name === drug);
       if (!existingItem || existingItem.quantity < intQuantity) {
@@ -117,6 +120,7 @@ const playerSlice = createSlice({
       state.debt += action.payload;
     },
     payLoan: (state, action: PayloadAction<number>) => {
+      if (!Number.isFinite(action.payload) || action.payload <= 0) return;
       const payment = Math.min(action.payload, state.debt);
       if (state.cash >= payment) {
         state.cash -= payment;

@@ -87,10 +87,9 @@ it('applies upgrade costs and caps event effects', () => {
   ).toBe(100)
 })
 
-// Remove .fails when the command boundary rejects these invalid inputs.
-it.fails('a negative sale must not create extra units', () => {
+it('a negative sale must not create extra units', () => {
   expect(reduce(stocked, sell(-1))).toEqual(stocked)
 })
-it.fails('a negative repayment must not create cash and debt', () => {
+it('a negative repayment must not create cash and debt', () => {
   expect(reduce(start, payLoan(-1))).toEqual(start)
 })

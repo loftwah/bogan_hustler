@@ -80,7 +80,7 @@ const UpgradesScreen = () => {
               </h3>
               <div className="space-y-1">
                 <p className="text-sm text-text/70">Current: {marketIntel}%</p>
-                <p className="text-sm text-text/70">Effect: +15% market info</p>
+                <p className="text-sm text-text/70">+15 points · Price guide at 15, market depth at 30, local tips at 45.</p>
                 <p className="text-sm font-medium text-primary">Cost: $750</p>
               </div>
             </div>

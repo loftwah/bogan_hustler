@@ -80,6 +80,7 @@ export interface MarketItemDetails {
 }
 
 export interface InventoryItem {
+  averageCost?: number;
   name: string;
   quantity: number;
 } 

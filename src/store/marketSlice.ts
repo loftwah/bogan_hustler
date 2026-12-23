@@ -1,3 +1,4 @@
+import { nextStop } from "../utils/marketIntel";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { locationsByRegion } from "../components/MapScreen";
 import { createAsyncThunk } from "@reduxjs/toolkit";
@@ -12,6 +13,7 @@ export interface MarketState {
   prices: {
     [location: string]: Record<string, DrugMarket>;
   };
+  tipResult?: "festival" | "quiet" | null;
   activeMarketEvent: { id: string; description: string } | null;
 }
 
@@ -206,6 +208,14 @@ const censoredItemData: typeof itemData = {
   "Moonshine": { ...itemData["Moonshine"], name: "Apple Juice" },
   "Research Chems": { ...itemData["Research Chems"], name: "Dietary Supplements" }
 };
+
+export function productId(key: string) {
+  return Object.keys(censoredItemData).find(id => censoredItemData[id].name === key) ?? key
+}
+
+export function productLabel(id: string, adult: boolean) {
+  return adult ? id : censoredItemData[id]?.name ?? id
+}
 
 // Update the getItemData function to handle name mapping
 const getItemData = (adultMode: boolean) => {
@@ -515,7 +525,9 @@ export const marketSlice = createSlice({
     builder.addCase(updatePricesWithLocation.fulfilled, (state, action) => {
       if (action.payload) {
         const { location } = action.meta.arg;
-        state.prices[location] = action.payload;
+        const { quotes, tipResult } = action.payload;
+        state.tipResult = tipResult;
+        state.prices[location] = quotes;
       }
     });
   },
@@ -545,7 +557,8 @@ export const updatePricesWithLocation = createAsyncThunk(
     // Get the item data first to ensure it exists
     const items = getItemData(adultMode);
     
-    return Object.entries(items).reduce((acc, [drug, data]) => {
+    const tipResult = nextStop(marketIntel, Math.random());
+    const quotes = Object.entries(items).reduce((acc, [drug, data]) => {
       // Base price from itemData
       const basePrice = data.basePrice;
       
@@ -577,6 +590,7 @@ export const updatePricesWithLocation = createAsyncThunk(
       multiplier = Math.max(0.5, multiplier);
       
       // Calculate final price
+      if (tipResult === "festival") multiplier *= 1.25;
       const finalPrice = Math.max(1, Math.round(basePrice * multiplier));
       
       acc[drug] = {
@@ -587,6 +601,7 @@ export const updatePricesWithLocation = createAsyncThunk(
       
       return acc;
     }, {} as Record<string, DrugMarket>);
+    return { quotes, tipResult };
   }
 );
 

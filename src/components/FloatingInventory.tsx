@@ -1,12 +1,13 @@
+import { productLabel } from "../store/marketSlice";
 import { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
-import { RootState } from '../types';
+import { RootState } from '../store/store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBox, faTimes, faBoxOpen } from '@fortawesome/free-solid-svg-icons';
 
 const FloatingInventory = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const { inventory, inventorySpace, cash } = useSelector((state: RootState) => state.player);
+  const { inventory, inventorySpace, cash, adultMode } = useSelector((state: RootState) => state.player);
   const currentSpace = inventory.reduce((acc, item) => acc + item.quantity, 0);
 
   const toggleInventory = useCallback(() => {
@@ -31,7 +32,7 @@ const FloatingInventory = () => {
     return (
       <button 
         id="floating-inventory-btn"
-        className="fixed bottom-24 right-4 md:right-8 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-opacity-80 z-[100]"
+        className="min-h-11 rounded-lg bg-primary text-white flex items-center justify-center shadow-lg hover:bg-opacity-80 z-[100]"
         onClick={toggleInventory}
         aria-label="Show inventory"
       >
@@ -41,7 +42,7 @@ const FloatingInventory = () => {
   }
 
   return (
-    <div className="fixed bottom-24 right-4 md:right-8 w-80 md:w-96 bg-surface rounded-lg shadow-lg border border-border animate-slideIn z-[100]">
+    <div className="fixed bottom-24 right-4 md:right-8 w-[min(24rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-surface rounded-lg shadow-lg border border-border animate-slideIn z-[100]">
       <div className="flex items-center justify-between p-4 border-b border-border">
         <h3 className="text-lg font-bold">Inventory</h3>
         <button 
@@ -68,7 +69,7 @@ const FloatingInventory = () => {
           <div className="space-y-2 max-h-[60vh] overflow-y-auto">
             {inventory.map(item => (
               <div key={item.name} className="flex justify-between py-1 border-b border-border last:border-0">
-                <span>{item.name}</span>
+                <span>{productLabel(item.name, adultMode)}</span>
                 <span>{item.quantity}</span>
               </div>
             ))}

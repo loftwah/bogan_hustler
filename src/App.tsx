@@ -173,7 +173,7 @@ function App() {
               </div>
               <div className="stat-card">
                 <div className="text-sm text-text/70">Location</div>
-                <div className="text-xl font-bold line-clamp-1 hover:line-clamp-none transition-all">
+                <div className="text-lg font-bold break-words">
                   {location}
                 </div>
               </div>
@@ -264,7 +264,7 @@ function App() {
 
           {/* Fixed Bottom Nav */}
           <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border p-4">
-            <div className="max-w-7xl mx-auto grid grid-cols-4 gap-2">
+            <div className="max-w-7xl mx-auto grid grid-cols-5 gap-2">
               {[
                 { id: "map", icon: faMap, label: "Map" },
                 { id: "market", icon: faStore, label: "Market" },
@@ -273,8 +273,10 @@ function App() {
               ].map((screen) => (
                 <button
                   key={screen.id}
+                  aria-label={screen.label}
+                  aria-current={currentScreen === screen.id ? "page" : undefined}
                   onClick={() => setCurrentScreen(screen.id as Screen)}
-                  className={`btn px-2 sm:px-4 py-2 text-xs sm:text-base transform transition-all duration-200 hover:scale-105 ${
+                  className={`btn min-h-11 px-2 sm:px-4 py-2 text-xs sm:text-base transform transition-all duration-200 hover:scale-105 ${
                     currentScreen === screen.id ? 'btn-primary' : 'btn-surface'
                   }`}
                 >
@@ -287,11 +289,12 @@ function App() {
                   </span>
                 </button>
               ))}
+              <FloatingInventory />
             </div>
           </nav>
 
           <EventPopup />
-          <FloatingInventory />
+
           
           {/* Add the debug panel but only show it in debug mode */}
           {isDebugMode && <DebugPanel />}
