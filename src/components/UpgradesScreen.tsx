@@ -17,8 +17,7 @@ export default function UpgradesScreen() {
     <section className="pb-24 space-y-3">
       <h2 className="text-xl font-bold">The swap meet</h2>
       <p>
-        Spend cash on gear to keep for this run. Each purchase adds two tier
-        points.
+        Gear lasts the whole run. It helps your rank, but spending leaves less cash for trades.
       </p>
       {categories.map(k => {
         const next = nextAsset(p, k)
