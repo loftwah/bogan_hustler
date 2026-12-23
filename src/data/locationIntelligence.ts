@@ -63,7 +63,7 @@ export const locationIntelligence: Record<string, LocationIntel> = {
       "Nightclub drug trade"
     ],
     crimeAffiliations: [
-      "John Ibrahim's crew",
+      "The Milk Crate Syndicate",
       "Eastern European syndicates",
       "Asian crime networks"
     ],

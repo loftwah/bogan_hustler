@@ -1,5 +1,6 @@
 import type { EnhancedEvent } from './eventSlice'
 import type { PlayerState } from './playerSlice'
+import { localStories } from './mates'
 import { rank } from './progression'
 
 export type Family =
@@ -190,6 +191,7 @@ export function candidates(
       ]
     }),
     ...local,
+    ...localStories(p, tier),
   ]
   return pool.map(([family, event, factor]) => {
     const c = event.conditions

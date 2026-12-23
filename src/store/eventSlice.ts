@@ -9,7 +9,11 @@ export interface InventoryItem {
   quantity: number;
 }
 
+import type { Friend } from './mates'
+import { adjustStatsFromEvent } from './playerSlice'
+
 export interface EventOutcome {
+  friend?: Friend
   heat?:number;
   cash?: number;
   reputation?: number;
@@ -252,7 +256,7 @@ export const enhancedEvents: EnhancedEvent[] = [
   },
   {
     id: "bikie_shakedown",
-    description: "Rebels MC caught you dealing on their turf in %location%. Time to pay up.",
+    description: "The Rusty Mudguards want a cut of every sale at %location%. Even the sausage rolls.",
     conditions: {
       mature:true,
       minReputation: -30,
@@ -280,7 +284,7 @@ export const enhancedEvents: EnhancedEvent[] = [
   },
   {
     id: "underbelly_meeting",
-    description: "Carl Williams wants to meet at %location%. Says he's got a business proposition.",
+    description: "The bloke who runs the dodgems at %location% wants to sell you a protection plan. Both his arms are in plaster.",
     conditions: {
       mature:true,
       minReputation: 30,
@@ -339,7 +343,7 @@ export const enhancedEvents: EnhancedEvent[] = [
   },
   {
     id: "chopper_shakedown",
-    description: "Mark 'Chopper' Read caught wind of your operation. He's waiting outside.",
+    description: "Old Double Receipt is outside. He reckons you owe him twice.",
     conditions: {
       mature:true,
       minReputation: -20,
@@ -400,7 +404,7 @@ export const enhancedEvents: EnhancedEvent[] = [
   },
   {
     id: "kings_cross_incident",
-    description: "John Ibrahim's boys spotted you dealing on their turf in %location%.",
+    description: "The Milk Crate Syndicate wants rent for your corner at %location%.",
     conditions: {
       mature:true,
       location: ["Kings Cross"],
@@ -515,6 +519,12 @@ const initialState: EventState = {
 const eventSlice = createSlice({
   name: "events",
   initialState,
+  extraReducers: builder => {
+    builder.addCase(adjustStatsFromEvent, (state, action) => {
+      // Resolve a favour and retire its popup in one saved transaction.
+      if (action.payload.friend) state.activeEvent = null
+    })
+  },
   reducers: {
     triggerEvent: (state, action: PayloadAction<Event>) => {
       state.activeEvent = action.payload;

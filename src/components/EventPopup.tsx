@@ -96,11 +96,16 @@ const EventPopup = () => {
 
   if (!event) return null;
 
+  const opening = event.choices[0]?.outcome
+  const mate = opening && 'friend' in opening ? opening.friend : undefined
+  const tag = mate?.name === 'Dot' ? '🎟️' : mate?.name === 'Woz' ? '🌭' : '📻'
+
   // Helper function to apply outcome effects
   const applyOutcome = (outcome: EventOutcome) => {
     if (!outcome) return;
 
     const effects = {
+      ...(outcome.friend ? { friend: outcome.friend } : {}),
       cash: outcome.cash || 0,
       heat:outcome.heat,
       reputation: outcome.reputation || 0,
@@ -133,7 +138,7 @@ const EventPopup = () => {
 
     if (isEventOutcome(outcome)) {
       applyOutcome(outcome);
-      dispatch(clearEvent());
+      if (!outcome.friend) dispatch(clearEvent());
       return;
     }
 
@@ -240,7 +245,7 @@ const EventPopup = () => {
             className={`${
               detail.startsWith('✅') ? 'text-green-400' :
               detail.startsWith('❌') ? 'text-red-400' :
-              'text-text/70'
+              'text-text'
             }`}
           >
             {detail}
@@ -255,11 +260,16 @@ const EventPopup = () => {
     
     // Combine all stats into a single line
     const stats = [];
-    if (outcome.cash) stats.push(`$${outcome.cash > 0 ? '+' : ''}${outcome.cash}`);
+    if (outcome.cash) stats.push(`${outcome.cash > 0 ? '+' : '-'}$${Math.abs(outcome.cash)}`);
     if(outcome.heat)stats.push((outcome.heat>0?'+':'')+outcome.heat+' Heat')
     if (outcome.reputation) stats.push(`${outcome.reputation > 0 ? '+' : ''}${outcome.reputation} Cred`);
     if (outcome.policeEvasion) stats.push(`${outcome.policeEvasion > 0 ? '+' : ''}${outcome.policeEvasion}e`);
     
+    if (outcome.friend) {
+      const { name, state } = outcome.friend
+      parts.push(state === 'settled' ? 'All square with ' + name :
+        state === 'backed' ? name + ' owes you one' : name + ' will remember')
+    }
     if (stats.length > 0) {
       parts.push(stats.join(' '));
     }
@@ -286,11 +296,14 @@ const EventPopup = () => {
       
       {/* Regular event popup */}
       <div className={`fixed inset-0 bg-black/50 flex items-start justify-center p-2 sm:p-4 z-[100] overflow-y-auto ${showMinigame ? 'hidden' : 'block'}`}>
-        <div className="bg-surface rounded-lg shadow-lg border border-border w-full max-w-md my-auto">
+        <div role="dialog" aria-labelledby="encounter-title" className="bg-surface rounded-xl shadow-lg border border-border w-full max-w-md my-auto overflow-hidden">
           {/* Header */}
           <div className="bg-surface p-3 sm:p-4 border-b border-border z-10">
-            <h3 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-              {family==='Bullshit'?'Local mishap':family??'Warning'}
+            <h3 id="encounter-title" className="text-lg sm:text-xl font-bold flex items-center gap-2">
+              {mate ? <><span aria-hidden="true" className="text-2xl">{tag}</span>
+              <span className="text-amber-300">{mate.name}</span>
+              <span className="ml-auto text-xs uppercase tracking-widest">{mate.state === 'settled' ? 'Back in town' : 'First meeting'}</span></> : <>
+              {family==='Bullshit'?'Local mishap':family??'Warning'}</>}
             </h3>
             <p className="mt-2 text-sm sm:text-base">{event.description}</p>
             {fightNotice && <p className="mt-2 text-sm font-semibold" role="alert">{fightNotice}</p>}
@@ -302,7 +315,7 @@ const EventPopup = () => {
               <button 
                 key={index}
                 data-encounter-choice onClick={() => handleChoice(choice)}
-                className="btn w-full bg-surface/90 hover:bg-surface text-sm relative overflow-hidden border border-border/50 hover:border-primary/50 transition-all"
+                className="w-full rounded-lg bg-background text-sm relative border border-border hover:border-orange-400 focus-visible:outline-amber-300"
                 aria-label={choice.text}
               >
                 <div className="flex flex-col p-2 sm:p-3">
@@ -310,7 +323,7 @@ const EventPopup = () => {
                   <span className="text-sm sm:text-base font-medium mb-1.5">{choice.text}</span>
                   
                   {/* Outcome Details - More Compact Layout */}
-                  <div className="text-xs sm:text-sm opacity-80">
+                  <div className="text-xs sm:text-sm">
                     {renderOutcomeDetails(choice)}
                   </div>
                 </div>

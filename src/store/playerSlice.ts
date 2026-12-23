@@ -2,7 +2,10 @@ import {heatChange,rank,nextAsset,type Category} from "./progression"
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { InventoryItem } from "../types";
 
+import type { Friend, Mates } from './mates'
+
 export interface PlayerState {
+  mates?: Mates
   heat?:number
   heatReason?:string
   credReason?:string
@@ -43,6 +46,7 @@ const MIN_DEBT = 0;
 
 // Add new action for handling event outcomes
 export interface EventOutcomePayload {
+  friend?: Friend
   heat?:number;
   cash?: number;
   reputation?: number;
@@ -181,6 +185,11 @@ const playerSlice = createSlice({
     },
     adjustStatsFromEvent: (state, action: PayloadAction<EventOutcomePayload>) => {
       const { cash, reputation, policeEvasion } = action.payload;
+      const friend = action.payload.friend
+      if (friend) {
+        state.mates ??= {}
+        state.mates[friend.name] = friend.state
+      }
       if (cash) state.cash = Math.max(0, state.cash + cash);
       if (reputation) {
         const was=state.reputation

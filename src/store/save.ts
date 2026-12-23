@@ -4,6 +4,8 @@ import market, { itemData, productId, type DrugMarket } from './marketSlice'
 import { enhancedEvents } from './eventSlice'
 import { candidates, fresh, type History } from './director'
 
+import { readMates } from './mates'
+
 export const key = 'boganHustler'
 export function encode(s: RootState) {
   const { player: p, events: e, market: m } = s
@@ -45,6 +47,7 @@ export function decode(raw: string): RootState {
     throw Error('Invalid run')
   const p: PlayerState = {
     ...initialState,
+    mates: readMates(v.mates),
     cash: v.cash,
     debt: v.debt,
     adultMode: v.adultMode,
