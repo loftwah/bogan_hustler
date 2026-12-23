@@ -1,3 +1,5 @@
+import {Local,Street} from './Street'
+import {cast} from '../store/mates'
 import { useDispatch, useSelector } from "react-redux";
 import { travel } from "../store/playerSlice";
 import { updatePricesWithLocation } from "../store/marketSlice";
@@ -112,7 +114,7 @@ export const locationsByRegion = {
 
 const MapScreen = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const { location: currentLocation, reputation, adultMode, marketIntel } = useSelector((state: RootState) => state.player);
+  const { location: currentLocation, reputation, adultMode, marketIntel,mates } = useSelector((state: RootState) => state.player);
   const handleTravel = (location: string) => {
     if (location !== currentLocation) {
       dispatch(travel(location));
@@ -130,10 +132,13 @@ const MapScreen = () => {
 
   return (
     <div className="routes space-y-3">
-      <div className="flex items-center justify-between mb-2">
+      <div className="market-sign"><Street town={currentLocation}/>
         <h2 className="text-lg font-bold mb-0">{adultMode ? "Travel · 18+" : "Travel · one day"}</h2>
       </div>
 
+      {mates && <div className="locals" role="status">
+      {cast.filter(name=>mates[name]).map(name=><div key={name}><Local name={name}/><p><strong>{name}</strong> · {mates[name]==='settled'?'All square':mates[name]==='backed'?'Owes you one':'Remembers the deal'}</p></div>)}
+      </div>}
       {currentLocation === "Wollongong" && <ClubScoreboard />}
 
       <div className="grid gap-4">

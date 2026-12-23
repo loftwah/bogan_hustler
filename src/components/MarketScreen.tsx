@@ -1,3 +1,4 @@
+import { Street } from './Street'
 import { useState } from 'react'
 import { useDispatch, useSelector, useStore } from 'react-redux'
 import { buyDrug, sellDrug } from '../store/playerSlice'
@@ -41,8 +42,9 @@ const MarketScreen = () => {
         className="rounded-xl bg-gradient-to-br from-teal-950 to-slate-950 p-2 border border-teal-700"
         aria-label="Market intel"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold mb-0">{location} market</h2>
+        <div className="market-sign">
+          <Street town={location} />
+          <h2>{location} market</h2>
           <span className="text-sm text-teal-200 font-bold">
             {info.title} · {marketIntel}/100
           </span>
@@ -105,7 +107,7 @@ const MarketScreen = () => {
       {heldOnly && !inventory.length && (
         <p>Your bag is empty. Choose All quotes to shop.</p>
       )}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="market-board grid gap-3 md:grid-cols-2">
         {quotes.map(([key, { price, supply, demand }]) => {
           const id = productId(key)
           const name = productLabel(id, adultMode)

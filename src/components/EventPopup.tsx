@@ -1,6 +1,7 @@
+import { Local,Street } from './Street'
 import { useDispatch, useSelector } from "react-redux";
 import { clearEvent } from "../store/eventSlice";
-import { adjustStatsFromEvent } from "../store/playerSlice";
+import reducePlayer, { adjustStatsFromEvent } from "../store/playerSlice";
 import { RootState } from "../store/store";
 import { useEffect, useState } from "react";
 import { CombatMinigame } from './CombatMinigame';
@@ -34,7 +35,8 @@ const EventPopup = () => {
   const dispatch = useDispatch();
   const family = useSelector((state:RootState)=>state.events.history?.last)
   const event = useSelector((state: RootState) => state.events.activeEvent);
-  const location = useSelector((state: RootState) => state.player.location);
+  const player = useSelector((state: RootState) => state.player);
+  const {location}=player;
   const [fightNotice, setFightNotice] = useState('');
   const [showMinigame, setShowMinigame] = useState(false);
   const [opponentType, setOpponentType] = useState<'police' | 'gang' | 'bikie' | 'dealer'>('police');
@@ -102,21 +104,13 @@ const EventPopup = () => {
 
   const opening = event.choices[0]?.outcome
   const mate = opening && 'friend' in opening ? opening.friend : undefined
-  const tag = mate?.name === 'Dot' ? '🎟️' : mate?.name === 'Woz' ? '🌭' : '📻'
+
 
   // Helper function to apply outcome effects
   const applyOutcome = (outcome: EventOutcome) => {
     if (!outcome) return;
 
-    const effects = {
-      ...(outcome.friend ? { friend: outcome.friend } : {}),
-      cash: outcome.cash || 0,
-      heat:outcome.heat,
-      reputation: outcome.reputation || 0,
-      policeEvasion: outcome.policeEvasion || 0,
-    };
-
-    dispatch(adjustStatsFromEvent(effects));
+    dispatch(adjustStatsFromEvent(outcome));
 
     if (outcome.message) {
       toast(outcome.message);
@@ -262,13 +256,16 @@ const EventPopup = () => {
   const formatOutcome = (outcome: EventOutcome): string => {
     const parts: string[] = [];
     
-    // Combine all stats into a single line
-    const stats = [];
-    if (outcome.cash) stats.push(`${outcome.cash > 0 ? '+' : '-'}$${Math.abs(outcome.cash)}`);
-    if(outcome.heat)stats.push((outcome.heat>0?'+':'')+outcome.heat+' Heat')
-    if (outcome.reputation) stats.push(`${outcome.reputation > 0 ? '+' : ''}${outcome.reputation} Cred`);
-    if (outcome.policeEvasion) stats.push(`${outcome.policeEvasion > 0 ? '+' : ''}${outcome.policeEvasion} evasion`);
-    
+    // Preview the exact clamped effects. A discount on zero Heat changes nothing.
+    const next = reducePlayer(player, adjustStatsFromEvent(outcome))
+    const stats: string[]=[]
+    const cash=Math.round((next.cash-player.cash)*100)/100
+    if (cash) stats.push((cash>0?'+$':'-$')+Math.abs(cash))
+    const show=(n:number,label:string)=>{if(n)stats.push((n>0?'+':'')+n+' '+label)}
+    show((next.heat??0)-(player.heat??0),'Heat')
+    show(next.reputation-player.reputation,'Cred')
+    show(next.policeEvasion-player.policeEvasion,'evasion')
+
     if (outcome.friend) {
       const { name, state } = outcome.friend
       parts.push(state === 'settled' ? 'All square with ' + name :
@@ -276,15 +273,6 @@ const EventPopup = () => {
     }
     if (stats.length > 0) {
       parts.push(stats.join(' '));
-    }
-
-    // Add inventory changes if any
-    if (outcome.inventory?.length) {
-      const changes = outcome.inventory
-        .filter(item => item.quantity !== 0)
-        .map(item => `${item.quantity > 0 ? '+' : ''}${item.quantity} ${item.name}`)
-        .join(', ');
-      if (changes) parts.push(changes);
     }
 
     return parts.join(' • ');
@@ -301,10 +289,10 @@ const EventPopup = () => {
       {/* Regular event popup */}
       <div className={`fixed inset-0 bg-black/50 flex items-start justify-center p-2 sm:p-4 z-[100] overflow-y-auto ${showMinigame ? 'hidden' : 'block'}`}>
         <div role="dialog" aria-labelledby="encounter-title" className="bg-surface rounded-xl shadow-lg border border-border w-full max-w-md my-auto overflow-hidden">
-          {/* Header */}
+          <div className="meeting"><Street town={location} night={!!mate && mate.state==='settled'}/>{mate && <Local name={mate.name}/>}</div>
           <div className="bg-surface p-3 sm:p-4 border-b border-border z-10">
             <h3 id="encounter-title" className="text-lg sm:text-xl font-bold flex items-center gap-2">
-              {mate ? <><span aria-hidden="true" className="text-2xl">{tag}</span>
+              {mate ? <>
               <span className="text-amber-300">{mate.name}</span>
               <span className="ml-auto text-xs uppercase tracking-widest">{mate.state === 'settled' ? 'Back in town' : 'First meeting'}</span></> : <>
               {family==='Bullshit'?'Local mishap':family??'Warning'}</>}
@@ -314,7 +302,7 @@ const EventPopup = () => {
           </div>
 
           {/* Choices */}
-          <div className="p-2 sm:p-4 space-y-2">
+          <div className="decision p-2 sm:p-4 space-y-2">
             {event.choices.map((choice, index) => (
               <button 
                 key={index}

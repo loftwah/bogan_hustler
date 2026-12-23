@@ -56,6 +56,15 @@ describe('EventPopup', () => {
     window.HTMLMediaElement.prototype.pause = vi.fn();
   });
 
+  it('previews the same Heat floor and friend state as the applied choice',()=>{
+    const store=createTestStore({id:'meet-Dot',description:'Raffle',choices:[{text:'Mind the tins',outcome:{cash:0,reputation:4,heat:-3,friend:{name:'Dot',state:'backed'}}}]})
+    render(<Provider store={store}><EventPopup/></Provider>)
+    expect(screen.getByText('Dot owes you one • +4 Cred')).toBeVisible()
+    fireEvent.click(screen.getByText('Mind the tins'))
+    expect(store.getState().player).toMatchObject({reputation:4,mates:{Dot:'backed'}})
+    expect(store.getState().player.heat??0).toBe(0)
+  })
+
   it('should render probabilistic choice outcomes correctly', () => {
     const store = createTestStore({
       id: 'test_event',
@@ -225,8 +234,8 @@ describe('EventPopup', () => {
     );
 
     expect(screen.getByText('80% chance:')).toBeInTheDocument();
-    expect(screen.getByText('✅ -$500 +10 Cred')).toBeInTheDocument();
-    expect(screen.getByText('❌ -$1000 -20 Cred -5 evasion')).toBeInTheDocument();
+    expect(screen.getByText('✅ -$500 +10 Heat +10 Cred')).toBeInTheDocument();
+    expect(screen.getByText('❌ -$1000 +12 Heat -20 Cred')).toBeInTheDocument();
   });
 
   it('should show minigame text for fight options', () => {

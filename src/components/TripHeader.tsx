@@ -21,10 +21,18 @@ export function TripHeader({ closeBag }: { closeBag: () => void }) {
       <details>
         <summary onClick={closeBag}>
           <div className="trip-top">
-            <img src={banner} alt="Bogan Hustler" />
+            <span className="mast" aria-label="Bogan Hustler">
+              Bogan
+              <br />
+              Hustler
+            </span>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                Day {p.currentDay}/{p.maxDays} · Dealer tier {tier.index + 1}
+                Day {p.currentDay}/{p.maxDays} ·{' '}
+                <span className="whitespace-nowrap">
+                  <span className="trade-prefix">Dealer </span>tier{' '}
+                  {tier.index + 1}
+                </span>
               </p>
               <h1 className="font-black">{p.location}</h1>
             </div>
@@ -43,6 +51,11 @@ export function TripHeader({ closeBag }: { closeBag: () => void }) {
           </div>
         </summary>
         <section className="run-sheet">
+          <img
+            src={banner}
+            alt="Bogan Hustler"
+            className="h-24 object-cover w-full rounded-lg mb-3"
+          />
           <div className="flex flex-wrap justify-between gap-2">
             <h2 className="text-lg font-black">{tier.name}</h2>
             <span>
