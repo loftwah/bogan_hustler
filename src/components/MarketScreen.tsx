@@ -33,6 +33,13 @@ const MarketScreen = () => {
     inventorySpace - inventory.reduce((sum, item) => sum + item.quantity, 0)
   const info = intel(marketIntel)
   const quotes = Object.entries(prices[location] ?? {})
+  // The next affordable line is a quote to inspect, never an automatic order.
+  const next =
+    !heldOnly && free > 0
+      ? quotes
+          .filter(([, q]) => q.price > 0 && q.price <= cash)
+          .sort(([, a], [, b]) => b.price - a.price)[0]
+      : undefined
   const missing = inventory.filter(
     item => !quotes.some(([key]) => productId(key) === item.name)
   )
@@ -164,6 +171,8 @@ const MarketScreen = () => {
           return (
             <article
               key={id}
+              id={`quote-${encodeURIComponent(id)}`}
+              tabIndex={-1}
               aria-label={name}
               className="rounded-xl bg-surface p-3 border border-border min-w-0"
             >
@@ -193,10 +202,27 @@ const MarketScreen = () => {
                   </>
                 )}
               </p>
-              {!max && (
-                <p className="text-sm text-amber-200 mb-2">
-                  {free ? 'Short on cash' : 'Bag full'}
-                </p>
+              {!max && owned > 0 && next ? (
+                <button
+                  type="button"
+                  className="w-full rounded-lg bg-teal-950 border border-teal-400 text-teal-100 mb-2 text-sm font-bold"
+                  onClick={() => {
+                    const card = document.getElementById(
+                      `quote-${encodeURIComponent(productId(next[0]))}`
+                    )
+                    card?.focus({ preventScroll: true })
+                    card?.scrollIntoView({ block: 'center' })
+                  }}
+                >
+                  See {productLabel(productId(next[0]), adultMode)} ·{' '}
+                  {money(next[1].price)}
+                </button>
+              ) : (
+                !max && (
+                  <p className="text-sm text-amber-200 mb-2">
+                    {free ? 'Short on cash' : 'Bag full'}
+                  </p>
+                )
               )}
               <div className="grid grid-cols-2 gap-2">
                 {order(true, 1, 'Buy 1')}

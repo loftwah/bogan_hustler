@@ -143,6 +143,11 @@ for (const [engine, width, height] of viewports) {
     const bought = await state('bought')
     assert.equal(bought.cash, 1000 - 2 * opening)
     assert.equal(bought.units, 2)
+    // Review a second affordable line without spending the remaining cash.
+    const next = page.getByRole('article', { name: 'Pre-workout' })
+    await click('See Pre-workout · $300', row)
+    assert(await next.evaluate(el => document.activeElement === el))
+    assert.equal((await state('review only')).cash, bought.cash)
     await click('Sell', row)
     assert.equal((await state('custom sale')).cash, 1000)
     await click('Buy 1', row)
