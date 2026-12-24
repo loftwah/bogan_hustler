@@ -48,3 +48,21 @@ it('filters to owned stock and clears after selling the last unit', () => {
   fireEvent.click(screen.getByRole('button', { name: /All quotes/ }))
   expect(rows()).toHaveLength(total)
 })
+
+it('filters freight routes without taking a day or revealing a quote', () => {
+  const store = createGameStore()
+  render(
+    <Provider store={store}>
+      <App />
+    </Provider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Map' }))
+  const before = store.getState()
+  fireEvent.click(screen.getByRole('button', { name: /Long haul/ }))
+  expect(screen.queryByRole('button', { name: 'Redfern' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Richmond' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Byron Bay' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'All stops' }))
+  expect(screen.getByRole('button', { name: 'Redfern' })).toBeVisible()
+  expect(store.getState()).toBe(before)
+})

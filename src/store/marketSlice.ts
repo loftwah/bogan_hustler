@@ -774,7 +774,7 @@ export function arrivalQuotes(
   const area = getLocationType(location)
   const night = hour >= 20 || hour <= 4
   const tipResult = forcedTip ?? nextStop(marketIntel, random())
-  const travelPremium = Math.min(0.46, km * 0.001)
+  const travelPremium = freightBonus(km)
   const local = (area === 'hardcoreArea' ? 0.2 : 0) + (night ? 0.1 : 0)
   const regular = Math.max(
     0.5,
@@ -810,7 +810,13 @@ export function arrivalQuotes(
   }
 }
 
-// Add proper implementation of calculateDistance
+const freightBonus = (km: number) => Math.min(0.46, km * 0.001)
+
+// Only flag routes the market actually rewards. Unmapped towns get no
+// distance bonus, regardless of where they are on the real map.
+export const longHaul = (from: string, to: string) =>
+  freightBonus(calculateDistance(from, to)) >= 0.3
+
 const calculateDistance = (loc1: string, loc2: string): number => {
   const coords1 = LOCATION_COORDS[loc1]
   const coords2 = LOCATION_COORDS[loc2]

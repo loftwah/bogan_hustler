@@ -349,3 +349,14 @@ html {
  .meeting .bus { animation:arrive .45s ease-out; }
  @keyframes arrive { from { translate:-60px 0; } }
 }
+
+.haul {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:8px 10px; background:#123c40; color:#defff2;
+  border-left:4px solid #6ef4cb; border-radius:6px;
+  font-size:14px; line-height:1.3;
+}
+.road .routes .haul button:not(:disabled) {
+  min-height:46px; min-width:105px; background:#ffd46f; color:#211627;
+  flex-shrink:0; text-align:center; padding:6px; border-radius:7px; font-weight:900;
+}
